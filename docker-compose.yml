@@ -2,6 +2,20 @@
 name: monopoly-backend
 
 services:
+  certs:
+    image: certbot/certbot
+    environment:
+      DOMAIN: ${DOMAIN}
+      EMAIL: ${ACME_EMAIL}
+      EAB_KID: ${EAB_KID}
+      EAB_HMAC: ${EAB_HMAC}
+    ports:
+      - "80:80"
+    volumes:
+      - ./certs:/etc/letsencrypt
+      - ./certs-init.sh:/init.sh:ro
+    entrypoint: ["sh", "/init.sh"]
+
   db:
     image: postgres:17.4-alpine
     restart: unless-stopped
@@ -57,12 +71,19 @@ services:
     depends_on:
       api: {condition: service_healthy}
       frontend: {condition: service_completed_successfully}
+      certs: {condition: service_completed_successfully}
     ports:
-      - "127.0.0.1:${HTTP_PORT:-80}:80"
+      - "80:80"
+      - "443:443"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./static:/srv/static:ro
       - web:/srv/web:ro
+      - ./certs:/etc/letsencrypt:ro
+    command: >
+      sh -c 'while :; do sleep 6h; nginx -s reload; done &
+      exec nginx -g "daemon off;"'
+
   test-db:
     profiles: [test]
     image: postgres:17.4-alpine
