@@ -1,0 +1,1873 @@
+/* inline style #8 item */
+.Item {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border-radius: var(--border-radius);
+  width: 150px;
+  height: 150px;
+}
+.Item._clickable {
+  cursor: pointer;
+}
+.Item-image {
+  flex: 1 0 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: none !important;
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+  padding: 14px 19px;
+  height: 1px;
+  transform: scale(1);
+}
+.Item-image._souvenir_border {
+  border: 2px solid;
+}
+body:not([theme]) .Item-image._souvenir_border {
+  border-color: var(--color-sunflower);
+}
+body[theme='dark'] .Item-image._souvenir_border {
+  border-color: var(--color-sunflower-700);
+}
+.Item-image > ._img {
+  width: 100%;
+  height: 100%;
+  background: center/contain no-repeat;
+}
+.Item-image > .TableGeneratorDices {
+  position: absolute !important;
+  padding-left: 25px;
+  padding-top: 47px;
+  width: 137px;
+  height: 156px;
+}
+.Item-image > .icon {
+  --fill: #fff;
+  width: 70%;
+}
+.Item-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0 0 var(--border-radius) var(--border-radius);
+  padding: 0 10px;
+  height: 36px;
+  font-size: 13px;
+  color: #fff;
+  text-align: center;
+  line-height: 15px;
+}
+.Item-bottom {
+  flex: 0 0 auto;
+  display: flex;
+  border-radius: 0 0 var(--border-radius) var(--border-radius);
+  height: 10px;
+}
+.Item-marks {
+  display: flex;
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 5px;
+  width: 100%;
+  pointer-events: none;
+}
+.Item-marks > div {
+  flex: 1 0 1px;
+  display: flex;
+}
+.Item-marks > ._left {
+  justify-content: flex-start;
+}
+.Item-marks > ._left > div:not(:first-child) {
+  margin-left: 5px;
+}
+.Item-marks > ._right {
+  justify-content: flex-end;
+}
+.Item-marks > ._right > div:not(:last-child) {
+  margin-right: 5px;
+}
+.Item-marks ._flex {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.Item-marks .icon {
+  --fill: #fff;
+}
+.Item-marks ._mark {
+  border-radius: var(--border-radius);
+  height: 19px;
+  pointer-events: all;
+}
+.Item-marks ._mark .icon {
+  height: 100%;
+}
+.Item-marks ._moneybox {
+  padding: 3px;
+}
+.Item-marks ._uses {
+  padding: 0 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.Item-marks ._autograph,
+.Item-marks ._souvenir {
+  box-shadow: 0 0 5px rgba(233, 87, 62, 0.667);
+  background: #e9573e;
+  padding: 3px;
+}
+.Item-marks ._equipped {
+  box-shadow: 0 0 5px rgba(140, 193, 82, 0.667);
+  background: #8cc152;
+  border-radius: 999px;
+  padding: 2px;
+  width: 19px;
+  height: 19px;
+}
+.Item-marks ._warning {
+  box-shadow: 0 0 5px rgba(218, 69, 83, 0.667);
+  background: #da4553;
+}
+.Item-marks ._shadow {
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+}
+.Item._rare {
+  background-image: var(--color-quality-rare-gradient);
+}
+.Item:not(._rare) .Item-image {
+  border: 1px solid transparent;
+}
+body:not([theme]) .Item:not(._rare) .Item-image {
+  background-color: #fff;
+}
+body[theme='dark'] .Item:not(._rare) .Item-image {
+  background-color: var(--color-gray-800);
+}
+.Item:not(._rare)._bordered .Item-image,
+.Item:not(._rare):not(._inventory) .Item-image {
+  border-color: var(--color-border-1);
+}
+.Item._quality-0 .Item-bottom,
+.Item._quality-0 .Item-name {
+  background-image: var(--color-quality-0-gradient);
+}
+.Item._quality-0 .Item-marks ._moneybox,
+.Item._quality-0 .Item-marks ._uses {
+  box-shadow: 0 0 5px rgba(170, 178, 189, 0.667);
+  background: #aab2bd;
+}
+.Item._quality-1 .Item-bottom,
+.Item._quality-1 .Item-name {
+  background-image: var(--color-quality-1-gradient);
+}
+.Item._quality-1 .Item-marks ._moneybox,
+.Item._quality-1 .Item-marks ._uses {
+  box-shadow: 0 0 5px rgba(59, 175, 218, 0.667);
+  background: #3bafda;
+}
+.Item._quality-2 .Item-bottom,
+.Item._quality-2 .Item-name {
+  background-image: var(--color-quality-2-gradient);
+}
+.Item._quality-2 .Item-marks ._moneybox,
+.Item._quality-2 .Item-marks ._uses {
+  box-shadow: 0 0 5px rgba(75, 137, 220, 0.667);
+  background: #4b89dc;
+}
+.Item._quality-3 .Item-bottom,
+.Item._quality-3 .Item-name {
+  background-image: var(--color-quality-3-gradient);
+}
+.Item._quality-3 .Item-marks ._moneybox,
+.Item._quality-3 .Item-marks ._uses {
+  box-shadow: 0 0 5px rgba(150, 123, 220, 0.667);
+  background: #967bdc;
+}
+.Item._quality-4 .Item-bottom,
+.Item._quality-4 .Item-name {
+  background-image: var(--color-quality-4-gradient);
+}
+.Item._quality-4 .Item-marks ._moneybox,
+.Item._quality-4 .Item-marks ._uses {
+  box-shadow: 0 0 5px rgba(218, 69, 83, 0.667);
+  background: #da4553;
+}
+.Item._quality-5 .Item-bottom,
+.Item._quality-5 .Item-name {
+  background-image: var(--color-quality-5-gradient);
+}
+.Item._quality-5 .Item-marks ._moneybox,
+.Item._quality-5 .Item-marks ._uses {
+  box-shadow: 0 0 5px rgba(245, 178, 43, 0.667);
+  background: #f5b22b;
+}
+.Item._quality-6 .Item-bottom,
+.Item._quality-6 .Item-name {
+  background-image: var(--color-quality-6-gradient);
+}
+.Item._quality-6 .Item-marks ._moneybox,
+.Item._quality-6 .Item-marks ._uses {
+  box-shadow: 0 0 5px rgba(55, 188, 157, 0.667);
+  background: #37bc9d;
+}
+.Item._inventory {
+  height: 158px;
+}
+.Item._inventory .Item-name {
+  height: 38px;
+}
+.Item._micro .Item-image {
+  padding: 8px 12px;
+}
+.Item._highlight .Item-image {
+  position: relative;
+}
+.Item._highlight .Item-image:before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  width: calc(100% - 2 * 12px);
+  height: calc(100% - 2 * 8px);
+  background: red;
+  z-index: -999;
+}
+/* inline style #13 scrollable */
+.Scrollable {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.Scrollable-content {
+  box-sizing: content-box;
+  padding-right: 100px;
+  width: 100%;
+  overflow: hidden;
+  overflow-y: scroll;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.Scrollable-content::-webkit-scrollbar {
+  display: none;
+}
+.Scrollable-pane {
+  box-sizing: border-box;
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 2px;
+  width: 10px;
+  height: 100%;
+  overflow: hidden;
+  transition: opacity 0.3s;
+}
+.Scrollable-pane:not(._visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+.Scrollable-pane-handler {
+  border-radius: 999px;
+  width: 6px;
+  height: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  will-change: transform;
+}
+/* inline style #21 games-blog */
+.GamesBlog {
+  padding: 15px 20px;
+}
+.GamesBlog > a {
+  display: flex;
+  position: relative;
+  border: none !important;
+}
+.GamesBlog-body {
+  width: 100%;
+}
+.GamesBlog-body-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-font);
+}
+.GamesBlog-body-description {
+  margin-top: 5px;
+  color: var(--color-font-2);
+}
+.GamesBlog-body._first .GamesBlog-body-title:before {
+  content: 'БЛОГ MONOPOLY ONE';
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+  color: var(--color-font-2);
+}
+.GamesBlog-body._first .GamesBlog-body-title._head_morespace:before {
+  margin-bottom: 10px !important;
+}
+.GamesBlog-body:not(._first) {
+  margin-top: 15px;
+  border-top: 1px solid;
+  padding-top: 15px;
+}
+body:not([theme]) .GamesBlog-body:not(._first) {
+  border-top-color: #e6e6e6;
+}
+body[theme='dark'] .GamesBlog-body:not(._first) {
+  border-top-color: #3d3e46;
+}
+.GamesBlog-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: -7px;
+  right: -12px;
+  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  font: 14px Ionicons;
+  cursor: pointer;
+  color: var(--color-font-2);
+}
+.GamesBlog-close:before {
+  content: '\f129';
+}
+body:not([theme]) .GamesBlog-close:hover {
+  background-color: #f7f7f7;
+}
+body[theme='dark'] .GamesBlog-close:hover {
+  background-color: #2e3036;
+}
+/* inline style #22 games-stream */
+.VueGamesStream {
+  border: none !important;
+  border-radius: 7px;
+  font-weight: 600;
+  overflow: hidden;
+}
+.VueGamesStream._twitch {
+  background: #9146ff !important;
+}
+.VueGamesStream-top {
+  display: flex;
+  align-items: center;
+  padding: 10px 15px;
+}
+.VueGamesStream-top-user {
+  display: flex;
+  flex-grow: 999;
+}
+.VueGamesStream-top-user-avatar {
+  display: block;
+  border: none !important;
+  border-radius: 99999px;
+  width: 36px;
+  height: 36px;
+  background: center/cover #aab2bd;
+}
+.VueGamesStream-top-user-nicks {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-left: 10px;
+}
+.VueGamesStream-top-user-nicks-m1 a:not(._hack):not(._hack2):not(._hack3):not(._hack) {
+  border-bottom-color: rgba(255, 255, 255, 0.25) !important;
+  color: #fff !important;
+}
+.VueGamesStream-top-user-nicks-m1 a:not(._hack):not(._hack2):not(._hack3):not(._hack):hover {
+  border-bottom-color: #fff !important;
+}
+.VueGamesStream-top-close {
+  border-radius: 5px;
+  padding: 5px 7px;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+.VueGamesStream-top-close:before {
+  content: '\f129';
+  font: 14px Ionicons;
+}
+.VueGamesStream-top-close:hover {
+  background-color: rgba(255, 255, 255, 0.075);
+}
+.VueGamesStream-player {
+  height: 194px;
+  background: center/cover;
+}
+.VueGamesStream-player ._play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  cursor: pointer;
+}
+.VueGamesStream-player ._play:after {
+  content: '\f215';
+  font: 80px Ionicons;
+  text-shadow: 0 0 25px rgba(0, 0, 0, 0.5);
+  transition: text-shadow 0.1s;
+}
+.VueGamesStream-player ._play:hover:after {
+  text-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+}
+.VueGamesStream-bottom {
+  display: flex;
+  align-items: center;
+  padding: 10px 15px;
+}
+.VueGamesStream-bottom-viewers {
+  flex-grow: 999;
+  color: #fff;
+}
+.VueGamesStream-bottom-viewers:before {
+  content: '\f213';
+  display: inline-block;
+  margin-right: 5px;
+  font: 17px Ionicons;
+  color: #ec1313;
+  transform: translateY(1px);
+}
+.VueGamesStream-bottom-go {
+  border-radius: 5px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.075);
+  font-size: 13px;
+  cursor: pointer;
+}
+.VueGamesStream-bottom-go:not(._hack) {
+  border: none !important;
+  color: #fff !important;
+  transition: background-color 0.1s !important;
+}
+.VueGamesStream._twitch .VueGamesStream-bottom-go:before {
+  content: 'Смотреть на Twitch';
+}
+.VueGamesStream-bottom-go:after {
+  content: '\f125';
+  padding-left: 7px;
+  font: 13px Ionicons;
+}
+.VueGamesStream-bottom-go:hover {
+  background: rgba(255, 255, 255, 0.15) !important;
+}
+.VueGamesStream._closed {
+  box-shadow: rgba(0, 0, 0, 0.25) 0 0 15px;
+}
+.VueGamesStream._closed > * {
+  position: relative;
+}
+.VueGamesStream._closed .VueGamesStream-bottom,
+.VueGamesStream._closed .VueGamesStream-top {
+  z-index: 2;
+}
+.VueGamesStream._closed .VueGamesStream-player {
+  margin-top: -56px;
+  margin-bottom: -48px;
+  z-index: 1;
+}
+.VueGamesStream._closed .VueGamesStream-bottom-viewers,
+.VueGamesStream._closed .VueGamesStream-top {
+  text-shadow: #000 0 0 20px;
+}
+.VueGamesStream:not(._closed) {
+  margin: -8px -999px 17px -8px;
+  box-shadow: rgba(0, 0, 0, 0.333) 0 0 25px;
+  width: calc(100% + 16px);
+}
+.VueGamesStream._twitch._closed .VueGamesStream-bottom-go {
+  background: #9146ff !important;
+}
+.VueGamesStream._twitch._closed .VueGamesStream-bottom-go:hover {
+  background: #a05fff !important;
+}
+/* inline style #23 games-m1-cup-qualifications */
+.VueGamesM1CupQualifications .title > a {
+  display: block;
+  position: absolute;
+  top: 3px;
+  right: 0;
+  font-size: 12px;
+}
+/* inline style #24 games-missions */
+.GamesMissions .title > a {
+  display: block;
+  position: absolute;
+  top: 3px;
+  right: 0;
+  font-size: 12px;
+}
+body:not([theme]) .GamesMissions .title > a:not(._hack) {
+  border-bottom-color: rgba(167, 173, 181, 0.25) !important;
+  color: #a7adb5 !important;
+}
+body:not([theme]) .GamesMissions .title > a:not(._hack):hover {
+  border-bottom-color: #a7adb5 !important;
+}
+body[theme='dark'] .GamesMissions .title > a:not(._hack) {
+  border-bottom-color: rgba(161, 161, 164, 0.25) !important;
+  color: #a1a1a4 !important;
+}
+body[theme='dark'] .GamesMissions .title > a:not(._hack):hover {
+  border-bottom-color: #a1a1a4 !important;
+}
+.GamesMissions-missions-one:not(:first-child) {
+  margin-top: 10px;
+  border-top: 1px solid var(--color-border-1);
+  padding-top: 10px;
+}
+.GamesMissions-missions-one-text {
+  font-size: 13px;
+  line-height: 16px;
+}
+.GamesMissions-missions-one-target {
+  margin-top: 5px;
+}
+.GamesMissions-missions-one-target > span {
+  font-weight: 700;
+}
+.GamesMissions-missions-one-progressbar {
+  margin-top: 3px;
+}
+.GamesMissions-missions-one-progressbits {
+  margin-top: 8px;
+  display: flex;
+}
+.GamesMissions-missions-one-progressbits-one {
+  flex: 1 1;
+}
+.GamesMissions-missions-one-progressbits-one:not(:first-child) {
+  margin-left: 5px;
+}
+.GamesMissions-missions-one-progressbits-one ._icon {
+  display: flex;
+  justify-content: center;
+  height: 15px;
+}
+.GamesMissions-missions-one-progressbits-one ._icon svg {
+  width: auto;
+  height: 100%;
+  fill: var(--color-font);
+}
+.GamesMissions-missions-one-progressbits-one ._progressbar {
+  margin-top: 6px;
+}
+.GamesMissions-missions-one-bottom {
+  display: flex;
+  margin-top: 5px;
+}
+.GamesMissions-missions-one-bottom > div {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+.GamesMissions-missions-one-bottom > div:not(:first-child) {
+  margin-left: 10px;
+}
+.GamesMissions-missions-one-bottom > div .icon {
+  margin-right: 4px;
+  height: 18px;
+  --fill: var(--color-font-2);
+}
+.GamesMissions-missions-one-bottom ._reward {
+  font-weight: 700;
+}
+.GamesMissions-missions-one-bottom ._reward > span {
+  display: inline-flex;
+  align-items: center;
+}
+.GamesMissions-missions-one-bottom ._reward > span._xp::after {
+  content: 'XP';
+  margin-left: 4px;
+  color: var(--color-font-2);
+  font-weight: initial;
+}
+.GamesMissions-missions-one-bottom ._reward > span._sp_token::after {
+  content: '';
+  display: inline-block;
+  margin-left: 3px;
+  width: 14px;
+  height: 14px;
+  background: url('/src/assets/images/seasonpass.svg') center/contain no-repeat;
+}
+.GamesMissions ._progressbar {
+  border-radius: 999px;
+  width: 100%;
+  height: 7px;
+}
+body:not([theme]) .GamesMissions ._progressbar {
+  background: var(--color-gray-100);
+}
+body[theme='dark'] .GamesMissions ._progressbar {
+  background: var(--color-grass-900);
+}
+.GamesMissions ._progressbar > div {
+  height: 100%;
+  border-radius: 999px;
+}
+body:not([theme]) .GamesMissions ._progressbar > div {
+  background: var(--color-grass);
+}
+body[theme='dark'] .GamesMissions ._progressbar > div {
+  background: var(--color-grass-600);
+}
+/* inline style #25 games-topweek */
+.VueGamesTopweek .title > a {
+  display: block;
+  position: absolute;
+  top: 3px;
+  right: 0;
+  font-size: 12px;
+}
+body:not([theme]) .VueGamesTopweek .title > a:not(._hack) {
+  border-bottom-color: rgba(167, 173, 181, 0.25) !important;
+  color: #a7adb5 !important;
+}
+body:not([theme]) .VueGamesTopweek .title > a:not(._hack):hover {
+  border-bottom-color: #a7adb5 !important;
+}
+body[theme='dark'] .VueGamesTopweek .title > a:not(._hack) {
+  border-bottom-color: rgba(161, 161, 164, 0.25) !important;
+  color: #a1a1a4 !important;
+}
+body[theme='dark'] .VueGamesTopweek .title > a:not(._hack):hover {
+  border-bottom-color: #a1a1a4 !important;
+}
+.VueGamesTopweek-data {
+  display: flex;
+  margin: 20px;
+}
+.VueGamesTopweek-data-avatar {
+  flex-shrink: 0;
+  flex-grow: 0;
+  border-radius: 100%;
+  width: 45px;
+  height: 45px;
+  background: center/cover;
+}
+.VueGamesTopweek-data-one-key {
+  font-size: 13px;
+}
+body:not([theme]) .VueGamesTopweek-data-one-key {
+  color: #a7adb5;
+}
+body[theme='dark'] .VueGamesTopweek-data-one-key {
+  color: #a1a1a4;
+}
+.VueGamesTopweek-data-one-value {
+  margin-top: 1px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.VueGamesTopweek-data-one-value span {
+  font-size: 75%;
+  opacity: 0.5;
+}
+.VueGamesTopweek-data-separator {
+  flex-shrink: 0;
+  flex-grow: 0;
+  margin: 5px 15px;
+  width: 1px;
+}
+body:not([theme]) .VueGamesTopweek-data-separator {
+  background-color: #e6e6e6;
+}
+body[theme='dark'] .VueGamesTopweek-data-separator {
+  background-color: #3d3e46;
+}
+/* inline style #28 gchat */
+.Gchat-title {
+  margin-bottom: 15px;
+}
+.Gchat-title ._online {
+  position: relative;
+  top: -2px;
+  padding-left: 10px;
+  font-size: 14px;
+}
+body:not([theme]) .Gchat-title ._online {
+  color: #a7adb5;
+}
+body[theme='dark'] .Gchat-title ._online {
+  color: #a1a1a4;
+}
+.Gchat-title ._online > span {
+  font-weight: 600;
+}
+.Gchat-title-menu {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  height: 30px;
+}
+.Gchat-title-menu > div {
+  height: 30px;
+}
+.Gchat-title-menu > div:not(:first-child) {
+  margin-left: 10px;
+}
+.Gchat-title-menu ._icon {
+  width: 18px;
+  background: center/contain no-repeat;
+}
+.Gchat-title-menu ._slowmode {
+  background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTEgNTEyIj48cGF0aCBmaWxsPSIjNTZjMjI1IiBkPSJNNTExIDEzMy45N2MtMTEuMzItMzQuOS00Ni02My41Ny04NC42OC03MS4zM2ExMjguMTMgMTI4LjEzIDAgMCAwLTY0LjUyIDMuMzUgMTM1LjQyIDEzNS40MiAwIDAgMC0zMi43OCAxNS40bDk3LjY4IDg4Ljg2Yy43LTEuOTggMi4zLTMuOCA0Ljg0LTUuNDUgNi41Ny00LjM1IDIwLTUuMzYgMzMuMTQgMy44YTMwLjUgMzAuNSAwIDAgMCAyNi42NyAzLjg0IDMwLjMyIDMwLjMyIDAgMCAwIDE3LjgtMTUuMTUgMzAuMzcgMzAuMzcgMCAwIDAgMS44NC0yMy4zMnptMCAwIi8+PHBhdGggZmlsbD0iIzcwZGE0MCIgZD0iTTE1MC4yNSA2NmExMjguOCAxMjguOCAwIDAgMC02NC40NC0zLjRDNDYuOTkgNzAuNCAxMy4zIDk5LjA5IDIgMTMzLjk4YTMwLjM1IDMwLjM1IDAgMCAwIDEuODQgMjMuMzIgMzAuMzYgMzAuMzYgMCAwIDAgMjYuOTYgMTYuNmM2LjI5LS4wMSAxMi43Mi0yLjA1IDE4Ljk5LTYuMzUgMTEuNjctOC4wOSAyNC4wNy03LjEyIDMwLjg1LTIuNjQgMy44MiAyLjQ2IDQuNzMgNS4xMSA0LjkzIDYuNDdsOTguOTUtODlBMTM2LjI3IDEzNi4yNyAwIDAgMCAxNTAuMjUgNjZ6TTEyNy44IDQ0MC41TDY2LjYgMzI2Ljk4YTEzMy44NSAxMzMuODUgMCAwIDAtMTQuOSAxOS4zIDEyNy43MSAxMjcuNzEgMCAwIDAtMTkuOTcgNjEuMzhjLTIuNTIgMzkuNSAxNi40NyA3OS40NSA0Ny4yNCA5OS40YTMwLjMgMzAuMyAwIDAgMCAyMyA0LjI1IDMwLjMzIDMwLjMzIDAgMCAwIDE5LjI2LTEzLjI3YzUuMTktOC4wMiA2LjMzLTE3Ljc4IDIuNTctMjguNDUtNC43LTEzLjA1LS43OC0yMy44MSA0LTI5LjA5em0wIDAiLz48cGF0aCBmaWxsPSIjNTZjMjI1IiBkPSJNNDYxLjMyIDM0Ni4zNGExMzMuNTYgMTMzLjU2IDAgMCAwLTE0Ljk1LTE5LjM2bC02MS4yIDExMy41MmM0LjggNS4yNyA4LjcyIDE2LjA0IDMuNDIgMzAuNzZhMzAuNCAzMC40IDAgMCAwIDMuMTggMjYuOCAzMC4zIDMwLjMgMCAwIDAgMTkuMjUgMTMuMjUgMzAuMjYgMzAuMjYgMCAwIDAgMjIuOTgtNC4yNWMzMC43OS0xOS45NSA0OS43Ny01OS45IDQ3LjI1LTk5LjI3YTEyNy41OCAxMjcuNTggMCAwIDAtMTkuOTMtNjEuNDV6bTAgMCIvPjxwYXRoIGZpbGw9IiM3MGRhNDAiIGQ9Ik0zMzEuNSA3NXYxMC4yYzAgOC40LTYuNiAxNS0xNSAxNWgtMTIwYy04LjQgMC0xNS02LjYtMTUtMTVWNzVjMC00MS40IDMzLjYtNzUgNzUtNzVzNzUgMzMuNiA3NSA3NXptMCAwIi8+PHBhdGggZmlsbD0iIzU2YzIyNSIgZD0iTTMzMS41IDc1djEwLjJjMCA4LjQtNi42IDE1LTE1IDE1aC02MFYwYzQxLjQgMCA3NSAzMy42IDc1IDc1em0wIDAiLz48cGF0aCBmaWxsPSIjNzI1ZDU3IiBkPSJNMjU2LjUgNjBjLTEwNy40IDAtMTk1IDg3LjYtMTk1IDE5NXY2MmMwIDEwNy4zOSA4Ny42IDE5NC45OCAxOTUgMTk0Ljk4UzQ1MS40OCA0MjQuMzggNDUxLjQ4IDMxN3YtNjJjMC0xMDcuNC04Ny42LTE5NC45OS0xOTUtMTk0Ljk5em0wIDAiLz48cGF0aCBmaWxsPSIjNTM0MzNmIiBkPSJNNDUxLjQ5IDI1NXY2MmMwIDEwNy4zOS04Ny42IDE5NC45OC0xOTUgMTk0Ljk4VjYwYzEwNy40IDAgMTk1IDg3LjYgMTk1IDE5NXptMCAwIi8+PHBhdGggZmlsbD0iI2IzNWY0OSIgZD0iTTI1Ni41IDM5MS45OWwtMTAuNjEtMzQuNC02My4yNS0zNC44Ni0yNy4xNyAxLjk1LTE4Ljk0IDUyLjI4LS4yNS4xOEMxNTguNSA0MjEuMzIgMjAzLjc3IDQ1MiAyNTYuNSA0NTJsMzAtMjYuODh6bTAtMjcxLjk5Yy01Mi43OSAwLTk4LjExIDMwLjczLTEyMC4zIDc0Ljk4bC4zMi4wNC03LjU4IDU2LjM2IDUzLjctMi4xM2MuNzUtMS44IDYxLjg0LTMuNDYgNjMuMjUtNC44NmwxMC42LTY0LjQgMzAtMjIuNzF6bTAgMCIvPjxwYXRoIGZpbGw9IiM5OTUwM2QiIGQ9Ik0xODIuNjQgMjQ5LjI1bC00Ni4xMS01NC4yMy0uMzItLjA0Yy05LjEgMTguMTYtMTQuNzEgMzguMzUtMTQuNzEgNjAuMDF2NjJjMCAyMS43MiA1LjY0IDQxLjk2IDE0Ljc4IDYwLjE1bC4yNS0uMTggNDYuMTEtNTQuMjNjLS43NS0xLjggMjguODYtMzMuNzUgMjguODYtMzUuNzR6bTAgMCIvPjxwYXRoIGZpbGw9IiM4MDQyMzEiIGQ9Ik0zNzYuNzcgMTk0Ljk1bC0uMy4wNy01Ni40MiAxLjA2IDEwLjMgNTMuMTdjLjc0IDEuOC0yOC44NiAzNS43NS0yOC44NiAzNy43NGwyOC44NiAzNS43NC00LjU4IDU5LjkgNTAuNy01LjY3LjI1LjE1YzkuMTQtMTguMTggMTQuNzctMzguNDEgMTQuNzctNjAuMTJ2LTYyYzAtMjEuNjctNS42MS00MS44Ny0xNC43Mi02MC4wNHptMCAwIi8+PHBhdGggZmlsbD0iIzk5NTAzZCIgZD0iTTI1Ni41IDEyMHY2MGwxMC42IDY0LjM5YzEuNCAxLjQgNjIuNSAzLjA2IDYzLjI1IDQuODZsNDYuMTEtNTQuMjMuMy0uMDdDMzU0LjU3IDE1MC43IDMwOS4yNiAxMjAgMjU2LjUgMTIwem0xMTkuOTYgMjU2Ljk2bC00Ni4xMS01NC4yMy02My4yNSA0Ljg2LTEwLjYgNjQuNHY2MGM1Mi43MyAwIDk4LjAyLTMwLjY5IDEyMC4yMi03NC44OHptMCAwIi8+PHBhdGggZmlsbD0iI2M2NzE1YSIgZD0iTTMzMS41IDI1NXY2MmMwIDIuMDktLjMgMy45LTEuMiA1LjctLjYgMS44LTEuOCAzLjU5LTMuMyA0Ljc5bC02MCA2MGMtMi43IDMtNi42IDQuNS0xMC41IDQuNS0zLjkgMC03LjgtMS41LTEwLjUtNC41bC02MC02MGMtMS41LTEuMi0yLjctMy0zLjMtNC44LS45LTEuOC0xLjItMy42LTEuMi01Ljd2LTYyYzAtMi4xLjMtMy45IDEuMi01LjcuNi0xLjggMS44LTMuNiAzLjMtNC44bDYwLTYwYzIuNy0zIDYuNi00LjUgMTAuNS00LjUgMy45IDAgNy44IDEuNSAxMC41IDQuNWw2MCA2MGMxLjUgMS4yIDIuNyAzIDMuMyA0LjguOSAxLjggMS4yIDMuNiAxLjIgNS43em0wIDAiLz48cGF0aCBmaWxsPSIjYjM1ZjQ5IiBkPSJNMzMwLjMgMjQ5LjNjLjkgMS44IDEuMiAzLjYgMS4yIDUuN3Y2MmMwIDIuMDktLjMgMy45LTEuMiA1LjctLjYgMS44LTEuOCAzLjU5LTMuMyA0Ljc5bC02MCA2MGMtMi43IDMtNi42IDQuNS0xMC41IDQuNXYtMjEyYzMuOSAwIDcuOCAxLjUgMTAuNSA0LjVsNjAgNjBjMS41IDEuMiAyLjcgMyAzLjMgNC44em0wIDAiLz48L3N2Zz4=');
+}
+.Gchat-title-menu ._emoteonly {
+  background-image: url('/src/assets/images/eHehe.svg');
+}
+.Gchat-title-menu .dropdown {
+  width: 20px;
+}
+.Gchat-title-menu .dropdown:before {
+  content: '\f13d';
+}
+.Gchat-history {
+  margin-top: 15px;
+  height: 225px;
+}
+.Gchat-history._large {
+  height: 500px;
+}
+.Gchat-create {
+  position: relative;
+}
+.Gchat-create > input {
+  padding-right: 40px;
+  width: 100%;
+  z-index: 1;
+}
+.Gchat-create .emotes-button {
+  width: 35px;
+  height: 35px;
+  z-index: 3;
+}
+.Gchat-create-disabler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 5px;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.1);
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  z-index: 4;
+}
+/* inline style #29 gchat-history */
+.GchatHistory {
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  word-wrap: break-word;
+}
+.GchatHistory-one {
+  margin: 5px 0;
+}
+.GchatHistory-one > * {
+  vertical-align: middle;
+  line-height: 21px;
+}
+.GchatHistory-text:not(:first-child) {
+  margin-left: 5px;
+}
+.GchatHistory-text._deleted:after {
+  content: '<сообщение удалено>';
+  font-style: italic;
+  color: var(--color-lavander);
+}
+/* inline style #30 gchat-history-user */
+.GchatHistoryUser {
+  display: inline-flex;
+  height: 21px;
+}
+.GchatHistoryUser-moderator {
+  margin-right: 3px;
+  border-radius: var(--border-radius);
+  width: 21px;
+  text-align: center;
+}
+body:not([theme]) .GchatHistoryUser-moderator {
+  background-color: var(--color-grass);
+  color: #fff;
+}
+body[theme='dark'] .GchatHistoryUser-moderator {
+  background-color: var(--color-grass-700);
+  color: var(--color-grass);
+}
+.GchatHistoryUser-moderator:before {
+  content: '\f27b';
+  font: 16px/21px Ionicons;
+}
+.GchatHistoryUser a {
+  display: inline-flex;
+  align-items: center;
+  border: none !important;
+  background-color: var(--color-bg);
+  color: var(--color);
+}
+.GchatHistoryUser a:before {
+  content: '\a0';
+  display: block;
+  width: 0;
+}
+.GchatHistoryUser-vip:not(._) {
+  --fill: var(--color);
+  margin-right: 4px;
+  height: 14px;
+  transform: translateY(-0.5px);
+}
+.GchatHistoryUser a ._bot {
+  margin-right: 5px;
+  height: 17px;
+}
+.GchatHistoryUser a ._bot path {
+  fill: var(--color);
+}
+.GchatHistoryUser a ._nick {
+  font-weight: 600;
+}
+body:not([theme]) .GchatHistoryUser._render_box {
+  --color: #fff;
+}
+body:not([theme]) .GchatHistoryUser._render_box:not(._vip):not(._bot) {
+  --color-bg: var(--color-gray-300);
+}
+body[theme='dark'] .GchatHistoryUser._render_box:not(._vip):not(._bot) {
+  --color-bg: var(--color-gray-700);
+  --color: var(--color-gray-300);
+}
+body:not([theme]) .GchatHistoryUser._render_box._vip {
+  --color-bg: var(--color-sunflower);
+}
+body[theme='dark'] .GchatHistoryUser._render_box._vip {
+  --color-bg: var(--color-sunflower-800);
+  --color: var(--color-sunflower-400);
+}
+body:not([theme]) .GchatHistoryUser._render_box._bot {
+  --color-bg: var(--color-aqua);
+}
+body[theme='dark'] .GchatHistoryUser._render_box._bot {
+  --color-bg: var(--color-aqua-800);
+  --color: var(--color-aqua-400);
+}
+.GchatHistoryUser._render_box a {
+  border-radius: var(--border-radius);
+  padding: 0 6px;
+}
+.GchatHistoryUser:not(._render_box) {
+  --color-bg: transparent;
+}
+.GchatHistoryUser:not(._render_box):not(._vip):not(._bot) {
+  --color: var(--color-font);
+}
+.GchatHistoryUser:not(._render_box)._vip {
+  --color: var(--color-quality-5);
+}
+/* inline style #31 item-inline */
+.ItemInline {
+  border: none !important;
+  font-weight: 600;
+}
+.ItemInline:not(._inverted) {
+  --color-link: #fff;
+  margin: 0 3px;
+  border-radius: var(--border-radius);
+  padding: 2px 5px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.ItemInline._quality-0:not(._inverted) {
+  background-image: var(--color-quality-0-gradient);
+}
+.ItemInline._quality-0._inverted {
+  color: var(--color-quality-0);
+}
+.ItemInline._quality-1:not(._inverted) {
+  background-image: var(--color-quality-1-gradient);
+}
+.ItemInline._quality-1._inverted {
+  color: var(--color-quality-1);
+}
+.ItemInline._quality-2:not(._inverted) {
+  background-image: var(--color-quality-2-gradient);
+}
+.ItemInline._quality-2._inverted {
+  color: var(--color-quality-2);
+}
+.ItemInline._quality-3:not(._inverted) {
+  background-image: var(--color-quality-3-gradient);
+}
+.ItemInline._quality-3._inverted {
+  color: var(--color-quality-3);
+}
+.ItemInline._quality-4:not(._inverted) {
+  background-image: var(--color-quality-4-gradient);
+}
+.ItemInline._quality-4._inverted {
+  color: var(--color-quality-4);
+}
+.ItemInline._quality-5:not(._inverted) {
+  background-image: var(--color-quality-5-gradient);
+}
+.ItemInline._quality-5._inverted {
+  color: var(--color-quality-5);
+}
+.ItemInline._quality-6:not(._inverted) {
+  background-image: var(--color-quality-6-gradient);
+}
+.ItemInline._quality-6._inverted {
+  color: var(--color-quality-6);
+}
+/* inline style #32 gchat-history-content-message */
+.GchatHistoryContentMessage:before {
+  content: '—';
+  margin-right: 5px;
+}
+.GchatHistoryContentMessage .formatter-mention-user {
+  margin-left: 1px;
+  margin-right: 1px;
+  border: none !important;
+  border-radius: var(--border-radius);
+  padding: 1px 5px;
+}
+.GchatHistoryContentMessage .formatter-mention-user:not(._me) {
+  color: var(--color-font);
+}
+body:not([theme]) .GchatHistoryContentMessage .formatter-mention-user:not(._me) {
+  background-color: var(--color-gray-100);
+}
+body[theme='dark'] .GchatHistoryContentMessage .formatter-mention-user:not(._me) {
+  background-color: var(--color-gray-800);
+}
+body:not([theme]) .GchatHistoryContentMessage .formatter-mention-user._me {
+  background: var(--color-mint);
+  color: #fff;
+}
+body[theme='dark'] .GchatHistoryContentMessage .formatter-mention-user._me {
+  background-color: var(--color-mint-800);
+  color: var(--color-mint-400);
+}
+.GchatHistoryContentMessage .emoticon:not(._hack) {
+  margin-top: -8px;
+  margin-bottom: -4px;
+  height: 27px;
+}
+.GchatHistoryContentMessage .emoticon:not(._hack):not(._loaded) {
+  min-width: 27px;
+}
+/* inline style #33 gchat-history-info */
+.GchatHistoryInfo {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 5px;
+  color: var(--color-font-2);
+  transform: translateY(1px);
+}
+.GchatHistoryInfo > :not(:first-child) {
+  margin-left: 3px;
+}
+.GchatHistoryInfo ._button {
+  padding: 0 3px;
+  font: 16px Ionicons;
+  cursor: pointer;
+}
+.GchatHistoryInfo ._delete {
+  font-size: 12px;
+}
+.GchatHistoryInfo ._delete:before {
+  content: '\f12a';
+}
+.GchatHistoryInfo ._mute:before {
+  content: '\f395';
+}
+.GchatHistoryInfo ._time {
+  margin-top: -2px;
+}
+.GchatHistoryInfo ._reply:before {
+  content: '\f21e';
+}
+/* inline style #34 games-rooms */
+.VueGamesRooms-list {
+  margin: 20px 0;
+}
+.VueGamesRooms #create-room.btn._color-regular {
+  --btn-var-color: #8cc152;
+  --btn-var-color-easy: rgba(140, 193, 82, 0.25);
+  --btn-var-color-medium: rgba(140, 193, 82, 0.33);
+  --btn-var-color-hard: rgba(140, 193, 82, 0.85);
+  --btn-var-font-color: #fff;
+}
+.VueGamesRooms #create-room.btn._color-competitive {
+  --btn-var-color: #fa945b;
+  --btn-var-color-easy: rgba(250, 148, 91, 0.25);
+  --btn-var-color-medium: rgba(250, 148, 91, 0.33);
+  --btn-var-color-hard: rgba(250, 148, 91, 0.85);
+  --btn-var-font-color: #fff;
+}
+/* inline style #35 games-rooms-one */
+.VueGamesRoomsOne {
+  display: flex;
+  flex-flow: column nowrap;
+  position: relative;
+  border-top: 1px solid;
+}
+body:not([theme]) .VueGamesRoomsOne:not(._hack) {
+  border-color: #e6e6e6;
+}
+body[theme='dark'] .VueGamesRoomsOne:not(._hack) {
+  border-color: #3d3e46;
+}
+.VueGamesRoomsOne:not(.block):last-child {
+  border-bottom: 1px solid;
+}
+.VueGamesRoomsOne.block {
+  padding-top: 5px;
+}
+.VueGamesRoomsOne-mm {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  height: 150px;
+}
+.VueGamesRoomsOne-mm-counter {
+  flex: 0 1 auto;
+  position: relative;
+  margin-bottom: 21px;
+  width: 23px;
+  height: 23px;
+  background-size: 100%;
+}
+.VueGamesRoomsOne-mm-counter svg {
+  width: 100%;
+}
+.VueGamesRoomsOne-mm-main {
+  display: grid;
+  grid-template-columns: auto auto;
+  -moz-column-gap: 5px;
+  column-gap: 5px;
+  row-gap: 4px;
+  color: #fff;
+}
+.VueGamesRoomsOne-mm-main ._time,
+.VueGamesRoomsOne-mm-main .processing {
+  justify-self: end;
+}
+.VueGamesRoomsOne-mm-main .processing {
+  margin-bottom: 5px;
+  margin-right: 5px;
+  width: 24px;
+  height: 24px;
+  background-size: 100%;
+}
+.VueGamesRoomsOne-mm-main ._title {
+  margin-top: -4px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.VueGamesRoomsOne-mm-main ._time span {
+  margin-right: 3px;
+  border-radius: 3px;
+  padding: 0 4px;
+  font-weight: 600;
+}
+.VueGamesRoomsOne-mm-main ._light {
+  opacity: 0.525;
+}
+.VueGamesRoomsOne._game_mode_1 {
+  background: #3bafda;
+}
+.VueGamesRoomsOne._game_mode_1 ._time span {
+  background: var(--color-aqua-100);
+  color: var(--color-aqua);
+}
+.VueGamesRoomsOne._game_mode_2 {
+  background: var(--color-lavander);
+}
+.VueGamesRoomsOne._game_mode_2 ._time span {
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-lavander);
+}
+.VueGamesRoomsOne._game_mode_4 {
+  background-image: var(--color-gamemode-competitive-gradient);
+}
+.VueGamesRoomsOne._game_mode_4 ._time span {
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-gamemode-competitive);
+}
+.VueGamesRoomsOne-mm-quit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border-radius: 100%;
+  width: 30px;
+  height: 30px;
+  color: #fff;
+  font-size: 14px;
+  font-family: Ionicons;
+  text-align: center;
+  line-height: 30px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.VueGamesRoomsOne-mm-quit:before {
+  content: '\f129';
+}
+body:not([mnpl-touchscreen='1']) .VueGamesRoomsOne-mm-quit:hover {
+  background: #da4553;
+}
+body[mnpl-touchscreen='1'] .VueGamesRoomsOne-mm-quit {
+  background: rgba(255, 255, 255, 0.25);
+}
+.VueGamesRoomsOne-body {
+  padding: 10px 20px;
+}
+.VueGamesRoomsOne-body-head {
+  display: flex;
+  flex-flow: row nowrap;
+  height: 25px;
+}
+.VueGamesRoomsOne-body-head-info {
+  flex-grow: 999;
+  display: flex;
+  flex-flow: row nowrap;
+}
+.VueGamesRoomsOne-body-head-info > div {
+  display: flex;
+  flex-flow: row nowrap;
+  position: relative;
+}
+body:not([theme]) .VueGamesRoomsOne-body-head-info > div {
+  color: #a7adb5;
+}
+body[theme='dark'] .VueGamesRoomsOne-body-head-info > div {
+  color: #a1a1a4;
+}
+.VueGamesRoomsOne-body-head-info > div:nth-child(2) {
+  margin-left: 10px;
+}
+.VueGamesRoomsOne-body-head-info > div:not(:first-child):not(:nth-child(2)) {
+  margin-left: 15px;
+}
+body:not([theme]) .VueGamesRoomsOne-body-head-info > div svg ._fill {
+  fill: #a7adb5;
+}
+body[theme='dark'] .VueGamesRoomsOne-body-head-info > div svg ._fill {
+  fill: #a1a1a4;
+}
+.VueGamesRoomsOne-body-head-info > div > div {
+  margin-left: 8px;
+  height: 25px;
+  font-size: 12px;
+  line-height: 25px;
+}
+.VueGamesRoomsOne-body-head-info > div._type {
+  margin-right: 10px;
+}
+.VueGamesRoomsOne-body-head-info > div._type:before {
+  content: '';
+  display: block;
+  background: center/contain no-repeat;
+  border-radius: 100%;
+  width: 25px;
+  height: 25px;
+  color: #fff;
+  font: 18px/25px Ionicons;
+  text-align: center;
+}
+.VueGamesRoomsOne-body-head-info > div._type > div {
+  font-size: 15px;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_0 .VueGamesRoomsOne-body-head-info > ._type:before {
+  background-color: #8cc152;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMTAwIDEwMCI+PHBhdGggZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNOTcuMzI3IDUxLjE4bC0xNC43MSAzMi4xOTljLTEuNDUxIDMuMTc2LTUuMjAxIDQuNTczLTguMzc2IDMuMTIzTDQyLjA0IDcxLjc5MmMtMy4xNzUtMS40NTEtNC41NzQtNS4yMDItMy4xMjMtOC4zNzdsMTQuNzExLTMyLjJjMS40NS0zLjE3NiA1LjItNC41NzQgOC4zNzYtMy4xMjNsMzIuMjAxIDE0LjcxYzMuMTc2IDEuNDUgNC41NzMgNS4yMDIgMy4xMjIgOC4zNzh6TTY0LjY4MyAzNS45MThjLTMuMDE2LTEuMzc4LTYuNTc4LS4wNS03Ljk1NyAyLjk2Ny0xLjM3OCAzLjAxNy0uMDUgNi41OCAyLjk2OCA3Ljk1OCAzLjAxNyAxLjM3OCA2LjU3OS4wNTEgNy45NTgtMi45NjcgMS4zNzYtMy4wMTcuMDQ4LTYuNTgtMi45NjktNy45NTh6bTUuOTM1IDE1LjkxN2MtMy4wMTctMS4zNzgtNi41OC0uMDUxLTcuOTU4IDIuOTY3LTEuMzc5IDMuMDE3LS4wNSA2LjU4IDIuOTY2IDcuOTU5IDMuMDE4IDEuMzc2IDYuNTgxLjA0OSA3Ljk1OS0yLjk2OSAxLjM3OC0zLjAxNi4wNS02LjU4LTIuOTY3LTcuOTU3em01LjkzNCAxNS45MTVjLTMuMDE3LTEuMzc3LTYuNTgtLjA0OS03Ljk1NyAyLjk2OC0xLjM3OSAzLjAxNy0uMDUxIDYuNTggMi45NjcgNy45NTggMy4wMTYgMS4zNzggNi41NzkuMDUgNy45NTctMi45NjcgMS4zNzgtMy4wMTguMDQ5LTYuNTgtMi45NjctNy45NTl6bS00Mi40OTUtMy4zMTdjLS45MyAyLjAzNy0uODI2IDQuMjYzLjA0NCA2LjE0N2wtNi41NDMgMy4wNTJjLTMuMTY0IDEuNDc1LTYuOTI2LjEwNS04LjQtMy4wNThMNC4xOTUgMzguNDljLTEuNDc2LTMuMTY0LS4xMDctNi45MjYgMy4wNTktOC40MDFsMzIuMDg0LTE0Ljk2MWMzLjE2NC0xLjQ3NiA2LjkyNC0uMTA3IDguNCAzLjA1OGwzLjc5NiA4LjE0MmMtLjEwNC4xODUtLjIzLjM1MS0uMzE5LjU0N0wzNC4wNTcgNjQuNDMzek0yMi45MjkgMzYuMDMyYy0xLjQwMi0zLjAwNy00Ljk3NS00LjMwNy03Ljk4MS0yLjkwNS0zLjAwNiAxLjQwMS00LjMwNiA0Ljk3NC0yLjkwNCA3Ljk4MSAxLjQgMy4wMDYgNC45NzQgNC4zMDYgNy45OCAyLjkwNSAzLjAwNS0xLjQwMiA0LjMwNi00Ljk3NSAyLjkwNS03Ljk4MXpNMjUuMSA1NC44OTljLTMuMDA3IDEuNDAyLTQuMzA3IDQuOTc0LTIuOTA0IDcuOTggMS40IDMuMDA1IDQuOTc0IDQuMzA2IDcuOTggMi45MDQgMy4wMDUtMS40MDEgNC4zMDYtNC45NzYgMi45MDUtNy45OC0xLjQwMi0zLjAwNi00Ljk3Ni00LjMwNi03Ljk4MS0yLjkwNHpNNDQuNzAxIDI1Ljg4Yy0xLjQwMi0zLjAwNi00Ljk3Ni00LjMwNy03Ljk4MS0yLjkwNS0zLjAwNiAxLjQwMS00LjMwNyA0Ljk3NS0yLjkwNiA3Ljk4MSAxLjQwMiAzLjAwNiA0Ljk3NiA0LjMwNiA3Ljk4MiAyLjkwNCAzLjAwNS0xLjQwMiA0LjMwNi00Ljk3NCAyLjkwNS03Ljk4eiIgY2xpcC1ydWxlPSJldmVub2RkIi8+PC9zdmc+');
+  background-size: 75%;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_0 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #8cc152;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_2 .VueGamesRoomsOne-body-head-info > ._type:before {
+  content: '\f137';
+  background-color: #da4553;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_2 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #da4553;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_3 .VueGamesRoomsOne-body-head-info > ._type:before {
+  background-color: #d870ad;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoNDVkZWcpIiBkPSJNMzEgN1Y2YzAtLjU1My0uNDQ3LTEtMS0xLS4yOTQgMC0uNTUyLjEzMi0uNzM1LjMzNGwtLjAwNy0uMDE0TDI3LjU3OCA3SDE1Yy0xLjQ3NiAwLTIuNjk2IDEuMDY4LTIuOTQ2IDIuNDczbC0uMDA0LS4wMDNjLS4wNS4yNDUtLjEyNy40OC0uMjE2LjcxQzExLjExIDkuNDUgMTAuMTA3IDkgOSA5SDdjLS41NTIgMC0xIC40NDctMSAxIDAgLjU1My40NDggMSAxIDFoMS45OHYxLjkxM0MzLjc3IDE0LjU4NiAwIDE5LjQ2NSAwIDI1LjIyNyAwIDI2Ljc1OCAxLjI0IDI4IDIuNzcyIDI4aDUuMjRDOS4xMTcgMjggMTAgMjcuMTA0IDEwIDI2di02LjAyN2MwLTEuMS45MDMtMi4wMTMgMi4wMDItMS45OWguMDNMMTIgMThjMS4xMDQgMCAyIC44OTYgMiAyIDAgMS42NTYgMS4zNDMgMyAzIDNoMmMxLjY1NiAwIDMtMS4zNDQgMy0zdi0yaDFjLjU1MyAwIDEtLjQ0NyAxLTF2LTVoOFY3aC0xek0xOSAyMmgtMmMtMS4xMDQgMC0yLS44OTYtMi0ycy44OTYtMiAyLTJoLjAzMmMuMTE0LjAwNi4yMDcuMDg3LjIyNS4xOTcuMDAzLjA3Ni4wMDUuMTUyLjAwMi4yMzMtLjA0My43NjcuMDkgMS42NS41MDYgMi4yNzJsLjAzNS4wNTRjLjEuMTM3LjI4OC4xNzcuNDMuMDg0LjEyOC0uMDg3LjE3Mi0uMjUuMTA4LS4zODYtLjMxLS42Ny0uMjgtMS40MzQuMDQ3LTIuMDY2bC4xNC0uMzA3Yy4wMTgtLjAzMi4wNTMtLjA1LjA3Ni0uMDhoLjRjMS4xMDQgMCAyIC44OTUgMiAyIDAgMS4xMDQtLjg5NiAyLTIgMnptMy0xMGgtN3YtMWg3djF6bTAtMmgtN1Y4Ljk1M2g3VjEweiIvPjwvc3ZnPg==');
+  background-size: 60%;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_3 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #d870ad;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_4 .VueGamesRoomsOne-body-head-info > ._type:before {
+  background-color: #000;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48ZyBmaWxsPSIjZmZmIj48cGF0aCBkPSJNMTAwIDIxLjd2NTYuMmE4LjIgOC4yIDAgMCAxLTguMTggOC4xOEg4LjE4QTguMiA4LjIgMCAwIDEgMCA3Ny45VjIxLjdhOC4yIDguMiAwIDAgMSA4LjE4LTguMThoODMuNjRBOC4xOSA4LjE5IDAgMCAxIDEwMCAyMS43ek0yMS41NyA3Ny44OGw1LjMtMTIuNThhMS45NiAxLjk2IDAgMCAxIDEuOC0xLjE3aDQyLjY2Yy43OCAwIDEuNDguNDYgMS44OSAxLjM3bDUuMjEgMTIuMzIgMy42Mi4wMWE3LjkgNy45IDAgMCAwIC43My4wMmwzLjY0LS4wMmMuMTQuMDIuNy4wMy44My4wMSAyLjQ0LS4xOCA0LjM4LTIuMTYgNC41Mi01LjAxVjI2LjRhNC44OSA0Ljg5IDAgMCAwLTQuODktNC42NEgxMy4xMmMtMi42IDAtNC43NSAyLjAzLTQuODkgNS4wMnY0Ni40NGE0Ljg3IDQuODcgMCAwIDAgNS4xIDQuNjJoNC41M2wzLjcuMDR6Ii8+PHBhdGggZD0iTTMwLjAxIDM0LjQxYTguNDUgOC40NSAwIDEgMCAuMDIgMTYuOSA4LjQ1IDguNDUgMCAwIDAtLjAyLTE2Ljl6bTM5Ljk4IDBhOC40NSA4LjQ1IDAgMCAwIDAgMTYuODkgOC40NiA4LjQ2IDAgMCAwIDAtMTYuODl6Ii8+PC9nPjwvc3ZnPg==');
+  background-size: 60%;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_4 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #000;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_5 .VueGamesRoomsOne-body-head-info > ._type:before {
+  background-color: #37bc9d;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_5 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #37bc9d;
+}
+.VueGamesRoomsOne-body-head-info > div._trnmnt svg {
+  width: 23px;
+}
+.VueGamesRoomsOne-body-head-info > div._trnmnt svg ._fill {
+  fill: #f6bb43 !important;
+}
+.VueGamesRoomsOne-body-head-info > div._restarts svg {
+  width: 18px;
+}
+.VueGamesRoomsOne-body-head-info > div._with_park svg {
+  width: 23px;
+}
+.VueGamesRoomsOne-body-head-info > div._with_roulette svg {
+  width: 25px;
+}
+.VueGamesRoomsOne-body-head-info > div._with_jackpot svg,
+.VueGamesRoomsOne-body-head-info > div._with_wormhole svg {
+  width: 23px;
+}
+.VueGamesRoomsOne-body-head-info > div._notimers svg {
+  width: 18px;
+}
+.VueGamesRoomsOne-body-head-info > div._notimers:after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: -4px;
+  box-shadow: 0 0 1px rgba(237, 85, 100, 0.667);
+  width: 25px;
+  height: 1px;
+  background: #ed5564;
+  transform: rotate(45deg);
+}
+.VueGamesRoomsOne-body-head-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-flow: row nowrap;
+}
+.VueGamesRoomsOne-body-head-actions > div {
+  flex: 0 1 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  top: -3px;
+  border-radius: 99999px;
+  width: 31px;
+  height: 31px;
+  font: 13px Ionicons;
+  cursor: pointer;
+  transition: 0.1s;
+}
+body:not([theme]) .VueGamesRoomsOne-body-head-actions > div {
+  background-color: #f7f7f7;
+  color: #a7adb5;
+}
+body[theme='dark'] .VueGamesRoomsOne-body-head-actions > div {
+  background-color: #2e3036;
+  color: #a1a1a4;
+}
+body:not([theme]) .VueGamesRoomsOne-body-head-actions > div:hover {
+  background-color: #dedede;
+}
+body[theme='dark'] .VueGamesRoomsOne-body-head-actions > div:hover {
+  background-color: #44454f;
+}
+.VueGamesRoomsOne-body-head-actions > div:not(:last-child) {
+  margin-right: 10px;
+}
+.VueGamesRoomsOne-body-head-actions > div._invite {
+  font-size: 17px;
+}
+.VueGamesRoomsOne-body-head-actions > div._invite:before {
+  content: '\f211';
+}
+.VueGamesRoomsOne-body-head-actions > div._start {
+  font-size: 16px;
+}
+.VueGamesRoomsOne-body-head-actions > div._start:before {
+  content: '\f215';
+}
+.VueGamesRoomsOne-body-head-actions > div._start:hover {
+  color: #fff !important;
+  background-color: #8cc152 !important;
+}
+.VueGamesRoomsOne-body-head-actions > div._destroy:before {
+  content: '\f129';
+}
+.VueGamesRoomsOne-body-head-actions > div._destroy:hover {
+  color: #fff !important;
+  background-color: #da4553 !important;
+}
+.VueGamesRoomsOne-body-members {
+  display: flex;
+  flex-flow: row nowrap;
+  margin-top: 13px;
+  margin-bottom: 5px;
+}
+.VueGamesRoomsOne-body-members-one {
+  position: relative;
+  margin: 0 5px;
+  width: calc(20% - 2 * 5px);
+}
+.VueGamesRoomsOne-body-members-one-avatar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  margin: auto;
+  border-radius: 100%;
+  width: 75px;
+  height: 75px;
+  background: center/cover no-repeat;
+  font: 50px Ionicons;
+}
+.VueGamesRoomsOne-body-members-one-avatar > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none !important;
+  border-radius: 100%;
+}
+.VueGamesRoomsOne-body-members-one-avatar ._online {
+  position: absolute;
+  bottom: -2px;
+  right: 6px;
+  border: 3px solid;
+  border-radius: 100%;
+  width: 17px;
+  height: 17px;
+  background-color: #8cc152;
+}
+body:not([theme]) .VueGamesRoomsOne-body-members-one-avatar ._online {
+  border-color: #fff;
+}
+body[theme='dark'] .VueGamesRoomsOne-body-members-one-avatar ._online {
+  border-color: #25262b;
+}
+.VueGamesRoomsOne-body-members-one-nick {
+  margin-top: 5px;
+  height: 21px;
+  text-align: center;
+  line-height: 21px;
+  white-space: nowrap;
+}
+body:not([theme]) .VueGamesRoomsOne-body-members-one-nick a:not(._hack):not(._hack) {
+  border-bottom-color: rgba(101, 109, 120, 0.25) !important;
+  color: #656d78 !important;
+}
+body:not([theme]) .VueGamesRoomsOne-body-members-one-nick a:not(._hack):not(._hack):hover {
+  border-bottom-color: #656d78 !important;
+}
+body[theme='dark'] .VueGamesRoomsOne-body-members-one-nick a:not(._hack):not(._hack) {
+  border-bottom-color: rgba(226, 226, 227, 0.25) !important;
+  color: #e2e2e3 !important;
+}
+body[theme='dark'] .VueGamesRoomsOne-body-members-one-nick a:not(._hack):not(._hack):hover {
+  border-bottom-color: #e2e2e3 !important;
+}
+.VueGamesRoomsOne-body-members-one-rank {
+  margin: 6px auto auto;
+  width: 22px;
+  height: 22px;
+  background: center/contain no-repeat;
+}
+.VueGamesRoomsOne-body-members-one._norank .VueGamesRoomsOne-body-members-one-nick {
+  height: 45px;
+  line-height: 45px;
+}
+.VueGamesRoomsOne-body-members-one._norank .VueGamesRoomsOne-body-members-one-rank {
+  display: none;
+}
+.VueGamesRoomsOne-body-members-one._slot_user .VueGamesRoomsOne-body-members-one-avatar {
+  background-image: url('/src/assets/images/default_avatar.png');
+}
+.VueGamesRoomsOne-body-members-one._slot_user .VueGamesRoomsOne-body-members-one-nick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_banned_cooldown
+  .VueGamesRoomsOne-body-members-one-avatar,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_banned_cooldown
+  .VueGamesRoomsOne-body-members-one-nick,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_banned_mfp
+  .VueGamesRoomsOne-body-members-one-avatar,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_banned_mfp
+  .VueGamesRoomsOne-body-members-one-nick,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_join
+  .VueGamesRoomsOne-body-members-one-avatar,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_join
+  .VueGamesRoomsOne-body-members-one-nick,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_kicked
+  .VueGamesRoomsOne-body-members-one-avatar,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_kicked
+  .VueGamesRoomsOne-body-members-one-nick,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_private
+  .VueGamesRoomsOne-body-members-one-avatar,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_private
+  .VueGamesRoomsOne-body-members-one-nick,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_waiting
+  .VueGamesRoomsOne-body-members-one-avatar,
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_waiting
+  .VueGamesRoomsOne-body-members-one-nick {
+  color: #a7adb5;
+}
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_banned_cooldown
+  .VueGamesRoomsOne-body-members-one-avatar,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_banned_cooldown
+  .VueGamesRoomsOne-body-members-one-nick,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_banned_mfp
+  .VueGamesRoomsOne-body-members-one-avatar,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_banned_mfp
+  .VueGamesRoomsOne-body-members-one-nick,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_join
+  .VueGamesRoomsOne-body-members-one-avatar,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_join
+  .VueGamesRoomsOne-body-members-one-nick,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_kicked
+  .VueGamesRoomsOne-body-members-one-avatar,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_kicked
+  .VueGamesRoomsOne-body-members-one-nick,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_private
+  .VueGamesRoomsOne-body-members-one-avatar,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_private
+  .VueGamesRoomsOne-body-members-one-nick,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_waiting
+  .VueGamesRoomsOne-body-members-one-avatar,
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_waiting
+  .VueGamesRoomsOne-body-members-one-nick {
+  color: #a1a1a4;
+}
+.VueGamesRoomsOne-body-members-one._slot_banned_cooldown .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_banned_mfp .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_join .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_kicked .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_private .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_waiting .VueGamesRoomsOne-body-members-one-nick {
+  height: 45px;
+  font-size: 13px;
+  line-height: 45px;
+}
+.VueGamesRoomsOne-body-members-one:not(._slot_user):not(._slot_join):not(._slot_vs) {
+  opacity: 0.5;
+}
+.VueGamesRoomsOne-body-members-one._slot_join {
+  cursor: pointer;
+}
+.VueGamesRoomsOne-body-members-one._slot_join .VueGamesRoomsOne-body-members-one-avatar {
+  font-size: 60px;
+  transition: color 0.15s;
+}
+.VueGamesRoomsOne-body-members-one._slot_join .VueGamesRoomsOne-body-members-one-avatar:before {
+  content: '\f489';
+}
+.VueGamesRoomsOne-body-members-one._slot_join .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'присоединиться';
+}
+body:not([theme])
+  .VueGamesRoomsOne-body-members-one._slot_join:hover
+  .VueGamesRoomsOne-body-members-one-avatar {
+  color: #656d78;
+}
+body[theme='dark']
+  .VueGamesRoomsOne-body-members-one._slot_join:hover
+  .VueGamesRoomsOne-body-members-one-avatar {
+  color: #e2e2e3;
+}
+.VueGamesRoomsOne-body-members-one._slot_banned_cooldown,
+.VueGamesRoomsOne-body-members-one._slot_banned_mfp {
+  cursor: default;
+}
+.VueGamesRoomsOne-body-members-one._slot_banned_cooldown
+  .VueGamesRoomsOne-body-members-one-avatar:before,
+.VueGamesRoomsOne-body-members-one._slot_banned_mfp
+  .VueGamesRoomsOne-body-members-one-avatar:before {
+  content: '\f404';
+}
+.VueGamesRoomsOne-body-members-one._slot_banned_mfp .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'MFP';
+}
+.VueGamesRoomsOne-body-members-one._slot_waiting .VueGamesRoomsOne-body-members-one-avatar:before {
+  content: '\f46a';
+}
+.VueGamesRoomsOne-body-members-one._slot_waiting .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'ожидание';
+}
+.VueGamesRoomsOne-body-members-one._slot_kicked .VueGamesRoomsOne-body-members-one-avatar:before,
+.VueGamesRoomsOne-body-members-one._slot_private .VueGamesRoomsOne-body-members-one-avatar:before {
+  content: '\f458';
+  font-size: 40px;
+}
+.VueGamesRoomsOne-body-members-one._slot_private .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'приватная';
+}
+.VueGamesRoomsOne-body-members-one._slot_kicked .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'закрытая';
+}
+.VueGamesRoomsOne-body-members-one._slot_vs {
+  background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMCAzMCI+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjgwJSIgeDI9IjgwJSIgeTI9IjAiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiM5ODUzYjQiIC8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjN2U4ZmVlIiAvPjwvbGluZWFyR3JhZGllbnQ+PGcgZmlsbD0idXJsKCNnKSI+PHBhdGggZD0iTTEzLjU4NiAxMS40NjVsLjcwNy0uNzA4TDcuODkgNC4zNTQgNCA0bC4zNTQgMy44OSA2LjQwMyA2LjQwMy43MDctLjcwNy02LjE0Ny02LjE0Ny0uMjEyLTIuMzM0IDIuMzMzLjIxMm0xOC4xMjkgMTMuODg2bC0uNzA3LS43MDctMS40MTQgMS40MTQtNC4yMDMtNC4yMDMtLjcwOC43MDcgNC4yMDQgNC4yMDMtMi4xMjIgMi4xMjEtNC4yMDMtNC4yMDMtLjcwNy43MDcgNC4yMDMgNC4yMDQtMS40MTQgMS40MTQuNzA3LjcwNyAyLjEyMS0yLjEyMiA0LjI0MyA0LjI0MyAyLjEyMS0yLjEyMS00LjI0Mi00LjI0MyAyLjEyMS0yLjEyMXptLjcwNyA2LjM2NGwtLjcwNy43MDctMy41MzYtMy41MzYuNzA4LS43MDcgMy41MzUgMy41MzZ6Ii8+PHBhdGggZD0iTTI1LjY0NiA3Ljg5TDI2IDRsLTMuODkuMzU0TDYuNTU0IDE5LjkxIDUuMTQgMTguNDk2bC0uNzA3LjcwNyAyLjEyMSAyLjEyMS00LjI0MiA0LjI0MyAyLjEyMSAyLjEyMSA0LjI0My00LjI0MyAyLjEyMSAyLjEyMi43MDctLjcwNy0xLjQxNC0xLjQxNEwyNS42NDYgNy44OXpNNC40MzMgMjYuMjc0bC0uNzA3LS43MDcgMy41MzUtMy41MzYuNzA4LjcwNy0zLjUzNiAzLjUzNnptMi44MjgtNS42NTdsMTUuMzAxLTE1LjMgMi4zMzMtLjIxMi0uMjEyIDIuMzM0LTE1LjMgMTUuMjk5LTIuMTIyLTIuMTIxeiIvPjwvZz48L3N2Zz4=')
+    center 6px/50% no-repeat;
+}
+.VueGamesRoomsOne-body-members-one-delete {
+  position: absolute;
+  top: -6px;
+  right: 16px;
+  border: 3px solid;
+  border-radius: 999px;
+  width: 30px;
+  height: 30px;
+  background-color: #da4553;
+  color: #fff;
+  font: 15px/25px Ionicons;
+  text-align: center;
+  cursor: pointer;
+}
+body:not([mnpl-touchscreen='1']) .VueGamesRoomsOne-body-members-one-delete {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+body:not([mnpl-touchscreen='1'])
+  .VueGamesRoomsOne-body-members-one:hover
+  .VueGamesRoomsOne-body-members-one-delete {
+  opacity: 1;
+}
+body:not([theme]) .VueGamesRoomsOne-body-members-one-delete {
+  border-color: #fff;
+}
+body[theme='dark'] .VueGamesRoomsOne-body-members-one-delete {
+  border-color: #25262b;
+}
+.VueGamesRoomsOne-body-members-one-delete:before {
+  content: '\f129';
+}
+.VueGamesRoomsOne-settings {
+  display: flex;
+  margin: 0 20px;
+  border-top: 1px solid;
+  padding: 20px 0;
+}
+body:not([theme]) .VueGamesRoomsOne-settings {
+  border-color: #e6e6e6;
+}
+body[theme='dark'] .VueGamesRoomsOne-settings {
+  border-color: #3d3e46;
+}
+.VueGamesRoomsOne-settings-one {
+  flex: auto 2 0;
+  width: 1;
+}
+.VueGamesRoomsOne-settings-line {
+  margin-left: 20px;
+  margin-right: 20px;
+  border-left: 1px solid;
+}
+body:not([theme]) .VueGamesRoomsOne-settings-line {
+  border-color: #e6e6e6;
+}
+body[theme='dark'] .VueGamesRoomsOne-settings-line {
+  border-color: #3d3e46;
+}
+.VueGamesRoomsOne-settings .form-row.container,
+.VueGamesRoomsOne-settings .form-row.grid {
+  grid-column-gap: 10px;
+}
+.VueGamesRoomsOne-settings .form,
+.VueGamesRoomsOne-settings .title {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+.VueGamesRoomsOne-settings .title {
+  margin-top: 0;
+}
+.VueGamesRoomsOne-settings .form {
+  margin-bottom: -7px !important;
+}
+.VueGamesRoomsOne-settings .form .form-row._disabled {
+  opacity: 0.333;
+}
+.VueGamesRoomsOne-settings .form .form-row._disabled > * {
+  pointer-events: none;
+}
+.VueGamesRoomsOne-settings .form .form-row > div {
+  display: flex;
+  justify-content: flex-end;
+}
+.VueGamesRoomsOne-status,
+.VueGamesRoomsOne-vote {
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  font-size: 14px;
+}
+.VueGamesRoomsOne-vote {
+  flex-direction: column;
+}
+.VueGamesRoomsOne-vote {
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  background-color: rgba(0, 0, 0, 0.7);
+}
+.VueGamesRoomsOne-vote-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+.VueGamesRoomsOne-vote-description {
+  margin-top: 3px;
+  opacity: 0.8;
+}
+.VueGamesRoomsOne-vote-description span span {
+  border-radius: 5px;
+  padding: 1px 5px;
+  color: #fff;
+  font-weight: 600;
+}
+.VueGamesRoomsOne-vote-description span._0 span {
+  background: #8cc152;
+}
+.VueGamesRoomsOne-vote-description span._0 span:before {
+  content: 'обычном';
+}
+.VueGamesRoomsOne-vote-description span._0:after {
+  content: ' режиме';
+}
+.VueGamesRoomsOne-vote-description span._2 span {
+  background: #da4553;
+}
+.VueGamesRoomsOne-vote-description span._2 span:before {
+  content: 'быстром';
+}
+.VueGamesRoomsOne-vote-description span._2:after {
+  content: ' режиме';
+}
+.VueGamesRoomsOne-vote-description span._5:before {
+  content: 'режиме ';
+}
+.VueGamesRoomsOne-vote-description span._5 span {
+  background: #37bc9d;
+}
+.VueGamesRoomsOne-vote-description span._5 span:before {
+  content: 'Миниполия';
+}
+.VueGamesRoomsOne-vote-body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 7px;
+  height: 54px;
+}
+.VueGamesRoomsOne-vote-body-buttons.processing {
+  width: 24px;
+  height: 24px;
+  background-size: 24px;
+}
+.VueGamesRoomsOne-vote-body-buttons div.button:not(:first-child) {
+  margin-left: 10px;
+}
+.VueGamesRoomsOne-vote-body-votes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.VueGamesRoomsOne-vote-body-votes > div {
+  border: 2px solid;
+  border-radius: 100%;
+  width: 20px;
+  height: 20px;
+}
+.VueGamesRoomsOne-vote-body-votes > div:not(:first-child) {
+  margin-left: 10px;
+}
+.VueGamesRoomsOne-vote-body-votes > div._variant_undefined {
+  border-color: rgba(255, 255, 255, 0.667);
+}
+.VueGamesRoomsOne-vote-body-votes > div._variant_0 {
+  border-color: #8cc152;
+  background: #8cc152;
+}
+.VueGamesRoomsOne-vote-body-votes > div._variant_2 {
+  border-color: #da4553;
+  background: #da4553;
+}
+.VueGamesRoomsOne-vote-body-votes > div._variant_99 {
+  border-color: #fff;
+  background: #fff;
+}
+.VueGamesRoomsOne-status._status_1 {
+  background: #aab2bd;
+}
+.VueGamesRoomsOne-status._status_1:before {
+  content: 'Подключение к игровому серверу...';
+}
+.VueGamesRoomsOne-status._status_2 {
+  background: #aab2bd;
+}
+.VueGamesRoomsOne-status._status_2:before {
+  content: 'Ожидание начала игры...';
+}
+.VueGamesRoomsOne-status._status_3 {
+  background: #ed5564;
+}
+.VueGamesRoomsOne-status._status_3:before {
+  content: 'К сожалению, мы не смогли начать вашу игру. Попробуйте снова.';
+}
+.VueGamesRoomsOne-status._status_4 {
+  background: #aab2bd;
+}
+.VueGamesRoomsOne-status._status_4:before {
+  content: 'Голосование...';
+}
+.VueGamesRoomsOne-status._status_5 {
+  background: #ed5564;
+}
+.VueGamesRoomsOne-status._status_5:before {
+  content: 'Не все игроки проголосовали. Матч отменяется';
+}
+/* inline style #36 games-seasonpass */
+.VueGamesSeasonpass .title > a {
+  display: block;
+  position: absolute;
+  top: 3px;
+  right: 0;
+  font-size: 12px;
+}
+.VueGamesSeasonpass-rewards {
+  display: flex;
+  margin-top: 15px;
+}
+.VueGamesSeasonpass-rewards .Item {
+  flex: 0 0 auto;
+  margin-left: 15px;
+  width: 75px;
+  height: 75px;
+}
+.VueGamesSeasonpass-rewards-info {
+  flex-grow: 1;
+  min-width: 1px;
+}
+.VueGamesSeasonpass-rewards-info-announce {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-font-2);
+  text-transform: uppercase;
+}
+.VueGamesSeasonpass-rewards-info-itemtitle {
+  margin-top: 1px;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.VueGamesSeasonpass-rewards-info-left {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--color-font-2);
+  line-height: 16px;
+}
+.VueGamesSeasonpass-rewards-info-bar {
+  margin-top: 4px;
+  border-radius: 999px;
+  width: 100%;
+  height: 7px;
+}
+body:not([theme]) .VueGamesSeasonpass-rewards-info-bar {
+  background-color: var(--color-gray-100);
+}
+body[theme='dark'] .VueGamesSeasonpass-rewards-info-bar {
+  background-color: var(--color-grass-900);
+}
+.VueGamesSeasonpass-rewards-info-bar > div {
+  height: 100%;
+  border-radius: 999px;
+}
+body:not([theme]) .VueGamesSeasonpass-rewards-info-bar > div {
+  background-color: var(--color-grass);
+}
+body[theme='dark'] .VueGamesSeasonpass-rewards-info-bar > div {
+  background-color: var(--color-grass-600);
+}
+/* inline style #37 seasonpass-alert */
+.SeasonpassAlert {
+  margin-top: var(--main-gap);
+}
+.SeasonpassAlert h3 {
+  margin-bottom: 5px;
+}
+.SeasonpassAlert div {
+  margin-top: 3px;
+}
+.SeasonpassAlert._mini {
+  margin: 0;
+  padding: 10px 20px;
+  line-height: 1.2rem;
+}
+body:not([theme]) .SeasonpassAlert._mini {
+  background-color: var(--color-aqua);
+  color: #fff;
+}
+body[theme='dark'] .SeasonpassAlert._mini {
+  background-color: var(--color-aqua-700);
+  color: var(--color-aqua-100);
+}

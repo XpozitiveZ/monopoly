@@ -1,0 +1,593 @@
+.container.games-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+}
+
+.games-top-week .emptylistmessage {
+  margin: 15px 0;
+}
+
+@media (max-width: 760px) {
+  .container.games-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.Gchat-title {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0;
+}
+.Gchat.is-collapsed .Gchat-title {
+  margin: 8px 20px;
+}
+
+.Gchat-title ._online {
+  padding-left: 10px;
+  font-size: 14px;
+}
+
+body:not([theme]) .Gchat-title ._online {
+  color: #a7adb5;
+}
+body[theme='dark'] .Gchat-title ._online {
+  color: #a1a1a4;
+}
+.Gchat-title ._online > span {
+  font-weight: 600;
+}
+.Gchat-title button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-font-2);
+  cursor: pointer;
+}
+.Gchat-title button:hover,
+.Gchat-title button:focus-visible {
+  color: var(--color-link-font);
+  background: #3bafda18;
+}
+.Gchat-title .chat-toggle {
+  margin: 0 -6px 0 auto;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.Gchat-title .chat-toggle:before {
+  content: '\f13d';
+  font: 20px Ionicons;
+  transition: transform 330ms cubic-bezier(.37, 0, .25, 1);
+}
+.Gchat .chat-toggle[aria-expanded='false']:before {
+  transform: rotate(-90deg);
+}
+.Gchat-fold {
+  overflow: hidden;
+}
+.Gchat.is-collapsed .Gchat-fold {
+  height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .Gchat-title .chat-toggle:before {
+    transition: none;
+  }
+}
+
+.Gchat-history {
+  margin-top: 15px;
+  height: 225px;
+}
+
+.GchatHistory {
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.GchatHistory-one {
+  margin: 5px 0;
+}
+.GchatHistory-one > * {
+  vertical-align: middle;
+  line-height: 21px;
+}
+.GchatHistory-text:not(:first-child) {
+  margin-left: 5px;
+}
+.GchatHistory-text._deleted:after {
+  content: '<сообщение удалено>';
+  font-style: italic;
+  color: var(--color-lavander);
+}
+
+.GchatHistoryUser {
+  display: inline-flex;
+  height: 21px;
+}
+
+.GchatHistoryUser a {
+  display: inline-flex;
+  align-items: center;
+  border: none !important;
+  background-color: var(--color-bg);
+  color: var(--color);
+}
+
+.GchatHistoryUser a:before {
+  content: '\a0';
+  display: block;
+  width: 0;
+}
+
+.GchatHistoryUser-vip:not(._) {
+  --fill: var(--color);
+  margin-right: 4px;
+  height: 14px;
+  transform: translateY(-0.5px);
+}
+
+.GchatHistoryUser a ._nick {
+  font-weight: 600;
+}
+body:not([theme]) .GchatHistoryUser._render_box {
+  --color: #fff;
+  --color-bg: var(--color-gray-300);
+}
+body[theme='dark'] .GchatHistoryUser._render_box {
+  --color-bg: var(--color-gray-700);
+  --color: var(--color-gray-300);
+}
+.GchatHistoryUser._render_box a {
+  border-radius: var(--border-radius);
+  padding: 0 6px;
+}
+.GchatHistoryUser:not(._render_box) {
+  --color-bg: transparent;
+}
+.GchatHistoryUser:not(._render_box):not(._vip):not(._bot) {
+  --color: var(--color-font);
+}
+.GchatHistoryUser:not(._render_box)._vip {
+  --color: var(--color-quality-5);
+}
+
+.GchatHistoryContentMessage:before {
+  content: '—';
+  margin-right: 5px;
+}
+.GchatHistoryContentMessage .formatter-mention-user {
+  margin: 0 1px;
+  border: none !important;
+  border-radius: var(--border-radius);
+  padding: 1px 5px;
+}
+.GchatHistoryContentMessage .formatter-mention-user:not(._me) {
+  color: var(--color-font);
+}
+body:not([theme]) .GchatHistoryContentMessage .formatter-mention-user:not(._me) {
+  background: var(--color-gray-100);
+}
+body[theme='dark'] .GchatHistoryContentMessage .formatter-mention-user:not(._me) {
+  background: var(--color-gray-800);
+}
+body:not([theme]) .GchatHistoryContentMessage .formatter-mention-user._me {
+  background: var(--color-mint);
+  color: #fff;
+}
+body[theme='dark'] .GchatHistoryContentMessage .formatter-mention-user._me {
+  background: var(--color-mint-800);
+  color: var(--color-mint-400);
+}
+.GchatHistoryContentMessage .emoticon:not(._hack) {
+  margin-top: -8px;
+  margin-bottom: -4px;
+  height: 27px;
+}
+.GchatHistoryContentMessage .emoticon:not(._hack):not(._loaded) {
+  min-width: 27px;
+}
+
+.GchatHistoryInfo {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 5px;
+  color: var(--color-font-2);
+  transform: translateY(1px);
+}
+.GchatHistoryInfo ._time {
+  margin-top: -2px;
+}
+.GchatHistoryInfo > :not(:first-child) {
+  margin-left: 3px;
+}
+.GchatHistoryInfo ._button {
+  border: 0;
+  padding: 0 3px;
+  background: transparent;
+  color: inherit;
+  font: 16px Ionicons;
+  cursor: pointer;
+}
+.GchatHistoryInfo ._reply:before {
+  content: '\f21e';
+}
+.GchatHistoryInfo ._button:hover {
+  color: var(--color-link);
+}
+
+.Gchat-create {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  margin: 0 20px 20px;
+}
+.Gchat-create > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding-right: 12px;
+}
+.Gchat-login-note {
+  margin: 0 20px 20px;
+  color: var(--color-font-2);
+}
+
+.VueGamesRooms-list {
+  margin: 20px 0;
+}
+.VueGamesRooms #create-room.btn._color-regular {
+  --btn-var-color: #8cc152;
+  --btn-var-color-easy: rgba(140, 193, 82, 0.25);
+  --btn-var-color-medium: rgba(140, 193, 82, 0.33);
+  --btn-var-color-hard: rgba(140, 193, 82, 0.85);
+  --btn-var-font-color: #fff;
+}
+.VueGamesRooms #create-room.btn._color-competitive {
+  --btn-var-color: #fa945b;
+  --btn-var-color-easy: rgba(250, 148, 91, 0.25);
+  --btn-var-color-medium: rgba(250, 148, 91, 0.33);
+  --btn-var-color-hard: rgba(250, 148, 91, 0.85);
+  --btn-var-font-color: #fff;
+}
+
+/* The room cards retain the dimensions and metadata layout from clear/Поиск игр.html. */
+.VueGamesRoomsOne {
+  display: flex;
+  flex-flow: column nowrap;
+  position: relative;
+  border-top: 1px solid var(--color-border-1);
+}
+.VueGamesRoomsOne:last-child {
+  border-bottom: 1px solid var(--color-border-1);
+}
+.VueGamesRoomsOne-body {
+  padding: 10px 20px;
+}
+.VueGamesRoomsOne-body-head {
+  display: flex;
+  flex-flow: row nowrap;
+  min-height: 25px;
+}
+.VueGamesRoomsOne-body-head-info {
+  flex: 1 1 auto;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+}
+.VueGamesRoomsOne-body-head-info > div {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  position: relative;
+  color: var(--color-font-2);
+}
+.VueGamesRoomsOne-body-head-info > div:not(:first-child) {
+  margin-left: 15px;
+}
+.VueGamesRoomsOne-body-head-info > div._type {
+  margin-right: 10px;
+}
+.VueGamesRoomsOne-body-head-info > div > div {
+  margin-left: 8px;
+  min-height: 25px;
+  font-size: 12px;
+  line-height: 25px;
+}
+.VueGamesRoomsOne-body-head-info > div._type:before {
+  content: '';
+  display: block;
+  flex: 0 0 25px;
+  border-radius: 100%;
+  width: 25px;
+  height: 25px;
+  background: center / contain no-repeat;
+  color: #fff;
+  font: 18px/25px Ionicons;
+  text-align: center;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_0 .VueGamesRoomsOne-body-head-info > ._type:before {
+  background-color: #8cc152;
+  background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMTAwIDEwMCI+PHBhdGggZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNOTcuMzI3IDUxLjE4bC0xNC43MSAzMi4xOTljLTEuNDUxIDMuMTc2LTUuMjAxIDQuNTczLTguMzc2IDMuMTIzTDQyLjA0IDcxLjc5MmMtMy4xNzUtMS40NTEtNC41NzQtNS4yMDItMy4xMjMtOC4zNzdsMTQuNzExLTMyLjJjMS40NS0zLjE3NiA1LjItNC41NzQgOC4zNzYtMy4xMjNsMzIuMjAxIDE0LjcxYzMuMTc2IDEuNDUgNC41NzMgNS4yMDIgMy4xMjIgOC4zNzh6TTY0LjY4MyAzNS45MThjLTMuMDE2LTEuMzc4LTYuNTc4LS4wNS03Ljk1NyAyLjk2Ny0xLjM3OCAzLjAxNy0uMDUgNi41OCAyLjk2OCA3Ljk1OCAzLjAxNyAxLjM3OCA2LjU3OS4wNTEgNy45NTgtMi45NjcgMS4zNzYtMy4wMTcuMDQ4LTYuNTgtMi45NjktNy45NTh6bTUuOTM1IDE1LjkxN2MtMy4wMTctMS4zNzgtNi41OC0uMDUxLTcuOTU4IDIuOTY3LTEuMzc5IDMuMDE3LS4wNSA2LjU4IDIuOTY2IDcuOTU5IDMuMDE4IDEuMzc2IDYuNTgxLjA0OSA3Ljk1OS0yLjk2OSAxLjM3OC0zLjAxNi4wNS02LjU4LTIuOTY3LTcuOTU3em01LjkzNCAxNS45MTVjLTMuMDE3LTEuMzc3LTYuNTgtLjA0OS03Ljk1NyAyLjk2OC0xLjM3OSAzLjAxNy0uMDUxIDYuNTggMi45NjcgNy45NTggMy4wMTYgMS4zNzggNi41NzkuMDUgNy45NTctMi45NjcgMS4zNzgtMy4wMTguMDQ5LTYuNTgtMi45NjctNy45NTl6bS00Mi40OTUtMy4zMTdjLS45MyAyLjAzNy0uODI2IDQuMjYzLjA0NCA2LjE0N2wtNi41NDMgMy4wNTJjLTMuMTY0IDEuNDc1LTYuOTI2LjEwNS04LjQtMy4wNThMNC4xOTUgMzguNDljLTEuNDc2LTMuMTY0LS4xMDctNi45MjYgMy4wNTktOC40MDFsMzIuMDg0LTE0Ljk2MWMzLjE2NC0xLjQ3NiA2LjkyNC0uMTA3IDguNCAzLjA1OGwzLjc5NiA4LjE0MmMtLjEwNC4xODUtLjIzLjM1MS0uMzE5LjU0N0wzNC4wNTcgNjQuNDMzek0yMi45MjkgMzYuMDMyYy0xLjQwMi0zLjAwNy00Ljk3NS00LjMwNy03Ljk4MS0yLjkwNS0zLjAwNiAxLjQwMS00LjMwNiA0Ljk3NC0yLjkwNCA3Ljk4MSAxLjQgMy4wMDYgNC45NzQgNC4zMDYgNy45OCAyLjkwNSAzLjAwNS0xLjQwMiA0LjMwNi00Ljk3NSAyLjkwNS03Ljk4MXpNMjUuMSA1NC44OTljLTMuMDA3IDEuNDAyLTQuMzA3IDQuOTc0LTIuOTA0IDcuOTggMS40IDMuMDA1IDQuOTc0IDQuMzA2IDcuOTggMi45MDQgMy4wMDUtMS40MDEgNC4zMDYtNC45NzYgMi45MDUtNy45OC0xLjQwMi0zLjAwNi00Ljk3Ni00LjMwNi03Ljk4MS0yLjkwNHpNNDQuNzAxIDI1Ljg4Yy0xLjQwMi0zLjAwNi00Ljk3Ni00LjMwNy03Ljk4MS0yLjkwNS0zLjAwNiAxLjQwMS00LjMwNyA0Ljk3NS0yLjkwNiA3Ljk4MSAxLjQwMiAzLjAwNiA0Ljk3NiA0LjMwNiA3Ljk4MiAyLjkwNCAzLjAwNS0xLjQwMiA0LjMwNi00Ljk3NCAyLjkwNS03Ljk4eiIgY2xpcC1ydWxlPSJldmVub2RkIi8+PC9zdmc+');
+  background-size: 75%;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_2 .VueGamesRoomsOne-body-head-info > ._type:before {
+  content: '\f137';
+  background-color: #da4553;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_3 .VueGamesRoomsOne-body-head-info > ._type:before {
+  background-color: #d870ad;
+  background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoNDVkZWcpIiBkPSJNMzEgN1Y2YzAtLjU1My0uNDQ3LTEtMS0xLS4yOTQgMC0uNTUyLjEzMi0uNzM1LjMzNGwtLjAwNy0uMDE0TDI3LjU3OCA3SDE1Yy0xLjQ3NiAwLTIuNjk2IDEuMDY4LTIuOTQ2IDIuNDczbC0uMDA0LS4wMDNjLS4wNS4yNDUtLjEyNy40OC0uMjE2LjcxQzExLjExIDkuNDUgMTAuMTA3IDkgOSA5SDdjLS41NTIgMC0xIC40NDctMSAxIDAgLjU1My40NDggMSAxIDFoMS45OHYxLjkxM0MzLjc3IDE0LjU4NiAwIDE5LjQ2NSAwIDI1LjIyNyAwIDI2Ljc1OCAxLjI0IDI4IDIuNzcyIDI4aDUuMjRDOS4xMTcgMjggMTAgMjcuMTA0IDEwIDI2di02LjAyN2MwLTEuMS45MDMtMi4wMTMgMi4wMDItMS45OWguMDNMMTIgMThjMS4xMDQgMCAyIC44OTYgMiAyIDAgMS42NTYgMS4zNDMgMyAzIDNoMmMxLjY1NiAwIDMtMS4zNDQgMy0zdi0yaDFjLjU1MyAwIDEtLjQ0NyAxLTF2LTVoOFY3aC0xek0xOSAyMmgtMmMtMS4xMDQgMC0yLS44OTYtMi0ycy44OTYtMiAyLTJoLjAzMmMuMTE0LjAwNi4yMDcuMDg3LjIyNS4xOTcuMDAzLjA3Ni4wMDUuMTUyLjAwMi4yMzMtLjA0My43NjcuMDkgMS42NS41MDYgMi4yNzJsLjAzNS4wNTRjLjEuMTM3LjI4OC4xNzcuNDMuMDg0LjEyOC0uMDg3LjE3Mi0uMjUuMTA4LS4zODYtLjMxLS42Ny0uMjgtMS40MzQuMDQ3LTIuMDY2bC4xNC0uMzA3Yy4wMTgtLjAzMi4wNTMtLjA1LjA3Ni0uMDhoLjRjMS4xMDQgMCAyIC44OTUgMiAyIDAgMS4xMDQtLjg5NiAyLTIgMnptMy0xMGgtN3YtMWg3djF6bTAtMmgtN1Y4Ljk1M2g3VjEweiIvPjwvc3ZnPg==');
+  background-size: 60%;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_4 .VueGamesRoomsOne-body-head-info > ._type:before {
+  background-color: #000;
+  background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48ZyBmaWxsPSIjZmZmIj48cGF0aCBkPSJNMTAwIDIxLjd2NTYuMmE4LjIgOC4yIDAgMCAxLTguMTggOC4xOEg4LjE4QTguMiA4LjIgMCAwIDEgMCA3Ny45VjIxLjdhOC4yIDguMiAwIDAgMSA4LjE4LTguMThoODMuNjRBOC4xOSA4LjE5IDAgMCAxIDEwMCAyMS43ek0yMS41NyA3Ny44OGw1LjMtMTIuNThhMS45NiAxLjk2IDAgMCAxIDEuOC0xLjE3aDQyLjY2Yy43OCAwIDEuNDguNDYgMS44OSAxLjM3bDUuMjEgMTIuMzIgMy42Mi4wMWE3LjkgNy45IDAgMCAwIC43My4wMmwzLjY0LS4wMmMuMTQuMDIuNy4wMy44My4wMSAyLjQ0LS4xOCA0LjM4LTIuMTYgNC41Mi01LjAxVjI2LjRhNC44OSA0Ljg5IDAgMCAwLTQuODktNC42NEgxMy4xMmMtMi42IDAtNC43NSAyLjAzLTQuODkgNS4wMnY0Ni40NGE0Ljg3IDQuODcgMCAwIDAgNS4xIDQuNjJoNC41M2wzLjcuMDR6Ii8+PHBhdGggZD0iTTMwLjAxIDM0LjQxYTguNDUgOC40NSA wIDEgMCAuMDIgMTYuOSA4LjQ1IDguNDUgMCAwIDAtLjAyLTE2Ljl6bTM5Ljk4IDBhOC40NSA4LjQ1IDAgMCAwIDAgMTYuODkgOC40NiA4LjQ2IDAgMCAwIDAtMTYuODl6Ii8+PC9nPjwvc3ZnPg==');
+  background-size: 60%;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_5 .VueGamesRoomsOne-body-head-info > ._type:before {
+  background-color: #37bc9d;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_0 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #8cc152;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_2 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #da4553;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_3 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #d870ad;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_4 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #000;
+}
+.VueGamesRoomsOne._game_mode_0._game_submode_5 .VueGamesRoomsOne-body-head-info > ._type > div {
+  color: #37bc9d;
+}
+.VueGamesRoomsOne-body-head-info > ._type > div {
+  font-size: 15px;
+}
+.VueGamesRoomsOne-body-head-info > div svg {
+  flex: 0 0 auto;
+  width: 23px;
+  height: 23px;
+}
+.VueGamesRoomsOne-body-head-info > ._with_jackpot svg {
+  width: 23px;
+}
+.VueGamesRoomsOne-body-head-info > ._with_roulette svg {
+  width: 25px;
+}
+.VueGamesRoomsOne-body-head-info > ._notimers svg {
+  width: 18px;
+}
+.game-modifier-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.VueGamesRoomsOne-body-head-info > div svg ._fill {
+  fill: var(--color-font-2);
+}
+.VueGamesRoomsOne-body-head-info > div._notimers:after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: -4px;
+  width: 25px;
+  height: 1px;
+  background: #ed5564;
+  transform: rotate(45deg);
+}
+.VueGamesRoomsOne-body-head-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-flow: row nowrap;
+}
+
+.VueGamesRoomsOne-body-members {
+  display: flex;
+  flex-flow: row nowrap;
+  justify-content: flex-start;
+  margin: 13px 0 5px;
+}
+.VueGamesRoomsOne-body-members-one {
+  position: relative;
+  flex: 0 0 calc((100% - 40px) / 5);
+  min-width: 0;
+  margin: 0 5px;
+}
+.VueGamesRoomsOne-body-members-one-avatar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  margin: auto;
+  border-radius: 50%;
+  width: 75px;
+  height: 75px;
+  background: center / cover no-repeat;
+  font: 50px Ionicons;
+}
+.VueGamesRoomsOne-body-members-one-avatar > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none !important;
+  border-radius: 50%;
+}
+.VueGamesRoomsOne-body-members-one-avatar ._online {
+  position: absolute;
+  right: 6px;
+  bottom: -2px;
+  border: 3px solid var(--color-block-bg);
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  background: var(--color-grass);
+}
+.VueGamesRoomsOne-body-members-one-nick {
+  margin-top: 5px;
+  height: 21px;
+  overflow: hidden;
+  text-align: center;
+  line-height: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.VueGamesRoomsOne-body-members-one-nick a {
+  color: var(--color-font) !important;
+  border-bottom-color: var(--color-link-font-border) !important;
+}
+.VueGamesRoomsOne-body-members-one._slot_user .VueGamesRoomsOne-body-members-one-avatar {
+  background-image: url('/src/assets/images/default_avatar.png');
+}
+.VueGamesRoomsOne-body-members-one:not(._slot_user):not(._slot_join):not(._slot_vs) {
+  opacity: 0.5;
+}
+.VueGamesRoomsOne-body-members-one._slot_join .VueGamesRoomsOne-body-members-one-avatar {
+  font-size: 60px;
+}
+.VueGamesRoomsOne-body-members-one._slot_join .VueGamesRoomsOne-body-members-one-avatar:before {
+  content: '\f489';
+}
+.VueGamesRoomsOne-body-members-one._slot_join .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'присоединиться';
+}
+.VueGamesRoomsOne-body-members-one._slot_banned_cooldown
+  .VueGamesRoomsOne-body-members-one-avatar:before,
+.VueGamesRoomsOne-body-members-one._slot_banned_mfp
+  .VueGamesRoomsOne-body-members-one-avatar:before {
+  content: '\f404';
+}
+.VueGamesRoomsOne-body-members-one._slot_banned_mfp .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'MFP';
+}
+.VueGamesRoomsOne-body-members-one._slot_waiting .VueGamesRoomsOne-body-members-one-avatar:before {
+  content: '\f46a';
+}
+.VueGamesRoomsOne-body-members-one._slot_waiting .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'ожидание';
+}
+.VueGamesRoomsOne-body-members-one._slot_kicked .VueGamesRoomsOne-body-members-one-avatar:before,
+.VueGamesRoomsOne-body-members-one._slot_private .VueGamesRoomsOne-body-members-one-avatar:before {
+  content: '\f458';
+  font-size: 40px;
+}
+.VueGamesRoomsOne-body-members-one._slot_private .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'приватная';
+}
+.VueGamesRoomsOne-body-members-one._slot_kicked .VueGamesRoomsOne-body-members-one-nick:before {
+  content: 'закрытая';
+}
+.VueGamesRoomsOne-body-members-one._slot_banned_cooldown .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_banned_mfp .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_join .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_kicked .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_private .VueGamesRoomsOne-body-members-one-nick,
+.VueGamesRoomsOne-body-members-one._slot_waiting .VueGamesRoomsOne-body-members-one-nick {
+  height: 45px;
+  font-size: 13px;
+  line-height: 45px;
+}
+.VueGamesRoomsOne-body-members-one._slot_vs .VueGamesRoomsOne-body-members-one-avatar {
+  background: transparent;
+}
+.VueGamesRoomsOne-vs-icon {
+  display: block;
+  margin-inline: auto;
+  width: min(60px, 100%);
+  height: auto;
+  overflow: visible;
+}
+.game-modifier-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.Gchat-create {
+  display: flex;
+  gap: 10px;
+  margin: 0 20px 20px;
+}
+.Gchat-create input {
+  flex: 1;
+  min-width: 0;
+}
+.Gchat-create input.Gchat-message-input {
+  padding-right: 12px;
+  width: auto;
+  z-index: auto;
+}
+.Gchat-login-note {
+  margin: 0 20px 20px;
+  color: var(--color-font-2);
+}
+.games-error {
+  margin: 8px 20px;
+  color: var(--color-grapefruit);
+}
+.games-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.games-dialog .dialog-wrapper {
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+}
+
+@media (max-width: 760px) {
+  .VueGamesRoomsOne-body-head-info {
+    row-gap: 6px;
+  }
+  .VueGamesRoomsOne-body-members-one-avatar {
+    width: min(75px, 15vw);
+    height: min(75px, 15vw);
+  }
+}
+
+@media (max-width: 480px) {
+  .games-page {
+    width: min(100% - 20px, 1000px) !important;
+  }
+  .Gchat-title ._online {
+    display: block;
+    padding-left: 0;
+  }
+  .VueGamesRoomsOne-body {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .VueGamesRoomsOne-body-members-one {
+    flex-basis: calc((100% - 20px) / 5);
+    margin-right: 2px;
+    margin-left: 2px;
+  }
+  .VueGamesRoomsOne-body-members-one-nick {
+    font-size: 12px;
+  }
+  .VueGamesRoomsOne-body-members-one-avatar {
+    width: min(56px, 14vw);
+    height: min(56px, 14vw);
+  }
+}

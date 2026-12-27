@@ -1,0 +1,12 @@
+.VueSettingsSocial-grid{margin-bottom:25px}.VueSettingsSocial-grid .container:not(:first-child){margin-top:25px}.VueSettingsSocial-block>:first-child{margin-top:15px!important}.VueSettingsSocial-block>:last-child{margin-bottom:15px!important}.VueSettingsSocial-block .title{position:relative;margin:10px 20px;font-weight:600}.VueSettingsSocial-block .title:before{content:'';display:inline-block;margin-right:7px;width:19px;height:19px;background:center/contain no-repeat;transform:translateY(3px)}.VueSettingsSocial-block .title ._unlink{display:flex;align-items:center;justify-content:center;position:absolute;right:0;top:-1px;border-radius:5px;width:26px;height:26px;cursor:pointer;transition:.1s}.VueSettingsSocial-block .title ._unlink:before{content:'\f253';font:16px Ionicons}body:not([theme]) .VueSettingsSocial-block .title ._unlink{background-color:#f5f5f5;color:#a7adb5}body[theme=dark] .VueSettingsSocial-block .title ._unlink{background-color:#343539;color:#a1a1a4}.VueSettingsSocial-block .title ._unlink:hover{background-color:#da4553!important;color:#fff!important}.VueSettingsSocial-block .paragraph{margin:10px 20px;line-height:1.3rem}.VueSettingsSocial-block-user{display:flex}.VueSettingsSocial-block-user ._avatar{border-radius:100%;width:40px;height:40px;background:center/cover no-repeat}.VueSettingsSocial-block-user ._name{display:flex;align-items:center;margin-left:7.5px}.VueSettingsSocial-block-hr{margin:10px 15px;height:1px}body:not([theme]) .VueSettingsSocial-block-hr{background-color:#e6e6e6}body[theme=dark] .VueSettingsSocial-block-hr{background-color:#3d3e46}
+.VueSettingsSocial-block._vk .title:before {
+  background-image: url("../social/vk.svg");
+}
+
+.VueSettingsSocial-block._discord .title:before {
+  background-image: url("../social/discord.svg");
+}
+
+.VueSettingsSocial-block._telegram .title:before {
+  background-image: url("../social/telegram.svg");
+}

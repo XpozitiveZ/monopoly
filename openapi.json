@@ -1,0 +1,2603 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Игровой клиент — контракт API",
+    "version": "0.3.0",
+    "description": "x-source=go: реализовано в Go API. x-source=mock: форма вызовов из src/mocks/api.js, HTTP-маршруты предложены. x-source=proposed: расширения для сети. Все денежные значения — целые k, без разделителей и суффиксов. Авторизация — сессионная cookie; на изменяющих запросах проверять Origin и защиту от CSRF. Пароли не возвращать. Время — ISO 8601 UTC, кроме отображаемого времени лобби."
+  },
+  "servers": [{ "url": "/api/v1" }],
+  "paths": {
+    "/auth/oauth/{provider}/start": {
+      "post": {
+        "operationId": "startOAuth",
+        "tags": ["auth"],
+        "summary": "Начать вход или привязку. Для link=true нужна сессия; выбор импорта игнорируется.",
+        "x-source": "go",
+        "security": [{}, { "session": [] }],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["vk", "yandex", "telegram", "google", "discord"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "url": { "type": "string", "format": "uri" } },
+                  "required": ["url"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" },
+          "503": { "description": "Сервис не настроен" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "link": { "type": "boolean" },
+                  "imports": {
+                    "type": "object",
+                    "properties": {
+                      "nick": { "type": "boolean" },
+                      "avatar": { "type": "boolean" },
+                      "email": { "type": "boolean" }
+                    },
+                    "required": []
+                  }
+                },
+                "required": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/oauth/{provider}/callback": {
+      "get": {
+        "operationId": "oauthCallback",
+        "tags": ["auth"],
+        "summary": "Одноразовый возврат провайдера с браузерной cookie oauth",
+        "x-source": "go",
+        "security": [],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["vk", "yandex", "telegram", "google", "discord"]
+            }
+          },
+          { "name": "state", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "code", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "device_id", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "error", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "303": { "description": "Возврат на сайт" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/auth/oauth/signup": {
+      "get": {
+        "operationId": "previewSignup",
+        "tags": ["auth"],
+        "summary": "Данные для подтверждения регистрации; нужна cookie signup",
+        "x-source": "go",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "enum": ["vk", "yandex", "telegram", "google", "discord"]
+                    },
+                    "nick": { "type": "string" },
+                    "email": { "type": "string" },
+                    "avatar": {
+                      "type": ["string", "null"],
+                      "description": "JPEG в base64 или пустое значение"
+                    }
+                  },
+                  "required": ["provider", "nick", "email", "avatar"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "410": { "description": "Регистрация истекла или уже завершена" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "post": {
+        "operationId": "finishSignup",
+        "tags": ["auth"],
+        "summary": "Завершить регистрацию без пароля; нужна cookie signup",
+        "x-source": "go",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "410": { "description": "Регистрация истекла или уже завершена" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nick": { "type": "string", "minLength": 2, "maxLength": 20 },
+                  "accepted": { "const": true },
+                  "useEmail": { "type": "boolean" },
+                  "useAvatar": { "type": "boolean" }
+                },
+                "required": ["nick", "accepted"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/identities": {
+      "get": {
+        "operationId": "linkedIdentities",
+        "tags": ["account"],
+        "summary": "Привязанные сервисы",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["vk", "yandex", "telegram", "google", "discord"]
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/account/identities/{provider}": {
+      "delete": {
+        "operationId": "unlinkIdentity",
+        "tags": ["account"],
+        "summary": "Отвязать сервис, если останется другой способ входа",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["vk", "yandex", "telegram", "google", "discord"]
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Успешно" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/account/sessions/revoke-others": {
+      "post": {
+        "operationId": "revokeOtherSessions",
+        "tags": ["account"],
+        "summary": "Завершить все сессии, кроме текущей",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "revoked": { "type": "integer" } },
+                  "required": ["revoked"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "type": "object", "properties": {}, "required": [] } }
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "getNotifications",
+        "tags": ["notifications"],
+        "summary": "Текущая игра, входящие заявки и непрочитанные сообщения по собеседникам",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": {
+            "description": "Снимок на момент запроса, чтение не сбрасывает уведомления",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["kind", "count"],
+                    "properties": {
+                      "kind": { "type": "string", "enum": ["game", "friend", "message"] },
+                      "count": { "type": "integer", "minimum": 1 },
+                      "roomId": { "type": "string" },
+                      "nick": { "type": "string" },
+                      "text": { "type": "string", "description": "Последнее непрочитанное сообщение" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/auth/session": {
+      "get": {
+        "operationId": "getSession",
+        "tags": ["auth"],
+        "summary": "Текущий пользователь или null для гостя",
+        "x-source": "go",
+        "security": [{}, { "session": [] }],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": { "anyOf": [{ "$ref": "#/components/schemas/User" }, { "type": "null" }] }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "login",
+        "tags": ["auth"],
+        "summary": "Вход",
+        "x-source": "go",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Login" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/User" } }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Установить сессионную cookie: HttpOnly; Secure; SameSite=Lax; Path=/",
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/InvalidCredentials" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "operationId": "register",
+        "tags": ["auth"],
+        "summary": "Регистрация с автоматическим входом",
+        "x-source": "go",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Registration" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/User" } }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Установить сессионную cookie: HttpOnly; Secure; SameSite=Lax; Path=/",
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/auth/restore": {
+      "post": {
+        "operationId": "restorePassword",
+        "tags": ["auth"],
+        "summary": "Запросить письмо для восстановления",
+        "x-source": "go",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "email": { "type": "string", "format": "email" } },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "sent": { "type": "boolean" } },
+                  "required": ["sent"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" },
+          "503": { "description": "SMTP не настроен" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": ["auth"],
+        "summary": "Завершить сессию и сбросить cookie",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "responses": {
+          "204": { "description": "Без тела" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/profiles/{nick}": {
+      "get": {
+        "operationId": "getProfile",
+        "tags": ["profiles"],
+        "summary": "Профиль и друзья по нику. Адаптер преобразует 404 в null.",
+        "x-source": "go",
+        "security": [],
+        "parameters": [
+          { "in": "path", "name": "nick", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Profile" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/friends/{nick}": {
+      "delete": {
+        "operationId": "removeFriend",
+        "tags": ["friends"],
+        "summary": "Удалить друга, отменить или отклонить заявку",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "nick", "required": true, "schema": { "type": "string" } },
+          {
+            "in": "query",
+            "name": "request",
+            "schema": { "type": "string", "enum": ["incoming", "outgoing"] },
+            "description": "Отклонить входящую или отменить исходящую заявку, не удаляя подтверждённую дружбу."
+          }
+        ],
+        "responses": {
+          "204": { "description": "Без тела" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "post": {
+        "operationId": "requestFriend",
+        "tags": ["friends"],
+        "summary": "Отправить заявку или принять встречную",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "nick", "required": true, "schema": { "type": "string" } },
+          {
+            "in": "query",
+            "name": "request",
+            "schema": { "type": "string", "enum": ["incoming"] },
+            "description": "Принять только существующую входящую заявку."
+          }
+        ],
+        "responses": {
+          "204": { "description": "Без тела" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "type": "object", "additionalProperties": false } }
+          }
+        }
+      }
+    },
+    "/blocks/{nick}": {
+      "put": {
+        "operationId": "blockPlayer",
+        "tags": ["blocks"],
+        "summary": "Добавить в чёрный список",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "nick", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "204": { "description": "Без тела" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "delete": {
+        "operationId": "unblockPlayer",
+        "tags": ["blocks"],
+        "summary": "Снять блокировку",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "nick", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "204": { "description": "Без тела" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/blocks": {
+      "get": {
+        "operationId": "getBlocks",
+        "tags": ["blocks"],
+        "summary": "Чёрный список аккаунта",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 2, "maxLength": 20 }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/rooms": {
+      "get": {
+        "operationId": "getGamesFeed",
+        "tags": ["rooms"],
+        "summary": "Открытые комнаты, комнаты участника и приватные игры друзей.",
+        "x-source": "go",
+        "security": [{}, { "session": [] }],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rooms": { "type": "array", "items": { "$ref": "#/components/schemas/Room" } }
+                  },
+                  "required": ["rooms"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "post": {
+        "operationId": "createGameRoom",
+        "tags": ["rooms"],
+        "summary": "Создать комнату",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CreateRoom" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Успешно",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Room" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/rooms/join-by-code": {
+      "post": {
+        "operationId": "joinRoomByCode",
+        "tags": [
+          "rooms"
+        ],
+        "summary": "Занять первое свободное место по коду игры",
+        "x-source": "go",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9]{4}$"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/rooms/{roomId}": {
+      "get": {
+        "operationId": "getLocalRoom",
+        "tags": ["rooms"],
+        "summary": "Комната по ID",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Room" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "delete": {
+        "operationId": "closeGameRoom",
+        "tags": ["rooms"],
+        "summary": "Закрыть ожидающую комнату владельца. В партии использовать surrender.",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "204": { "description": "Без тела" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "put": {
+        "operationId": "updateRoom",
+        "tags": ["rooms"],
+        "summary": "Изменить настройки до запуска (владелец)",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RoomSettings" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Room" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/rooms/{roomId}/join": {
+      "post": {
+        "operationId": "joinRoom",
+        "tags": ["rooms"],
+        "summary": "Занять свободное место",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "seat": { "type": "integer", "minimum": 0, "maximum": 4 } },
+                "required": ["seat"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Room" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/rooms/{roomId}/start": {
+      "post": {
+        "operationId": "startGameRoom",
+        "tags": ["rooms"],
+        "summary": "Подтвердить настройки и начать партию (владелец)",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RoomSettings" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Room" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/lobby/messages": {
+      "get": {
+        "operationId": "getChatMessages",
+        "tags": ["lobby"],
+        "summary": "Последние 100 сообщений и онлайн",
+        "x-source": "go",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "messages": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/LobbyMessage" }
+                    },
+                    "online": { "type": "integer", "minimum": 0 }
+                  },
+                  "required": ["messages", "online"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "post": {
+        "operationId": "sendChatMessage",
+        "tags": ["lobby"],
+        "summary": "Отправить сообщение в лобби",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 500 } },
+                "required": ["text"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Успешно",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LobbyMessage" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/tables/{roomId}": {
+      "get": {
+        "operationId": "getTable",
+        "tags": ["tables"],
+        "summary": "Вход или восстановление состояния партии",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } },
+          {
+            "in": "query",
+            "name": "watch",
+            "schema": { "type": "integer", "enum": [1] },
+            "description": "Разрешить зрительский доступ к активной партии по ссылке. Управление запрещено. Только общий чат."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TableState" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/tables/{roomId}/commands": {
+      "post": {
+        "operationId": "submitCommand",
+        "tags": ["tables"],
+        "summary": "Выполнить игровую команду атомарно",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Command" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TableState" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/tables/{roomId}/messages": {
+      "post": {
+        "operationId": "sendTableMessage",
+        "tags": ["tables"],
+        "summary": "Отправить сообщение с проверкой получателей",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } },
+          {
+            "in": "query",
+            "name": "watch",
+            "schema": { "type": "integer", "enum": [1] },
+            "description": "Разрешить зрительский доступ к активной партии по ссылке. Управление запрещено. Только общий чат."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Channel" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Успешно",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TableMessage" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/tables/{roomId}/events": {
+      "get": {
+        "operationId": "streamTable",
+        "tags": ["tables"],
+        "summary": "Поток персональных снимков после изменений (SSE)",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "schema": { "type": "string" },
+            "description": "Последняя полученная версия. При пропуске выдать актуальный снимок."
+          },
+          {
+            "in": "query",
+            "name": "watch",
+            "schema": { "type": "integer", "enum": [1] },
+            "description": "Разрешить зрительский доступ к активной партии по ссылке. Управление запрещено. Только общий чат."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "После подключения сервер передаёт актуальный снимок, затем обновления при изменении версии.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": "id: версия; event: state; data: JSON TableState; пустая строка завершает событие."
+                },
+                "x-event-schema": { "$ref": "#/components/schemas/TableState" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/auth/reset": {
+      "post": {
+        "operationId": "resetPassword",
+        "tags": ["auth"],
+        "summary": "Смена пароля по одноразовой ссылке",
+        "security": [],
+        "x-source": "go",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["token", "password", "passwordRetype"],
+                "properties": {
+                  "token": { "type": "string" },
+                  "password": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 32,
+                    "writeOnly": true,
+                    "format": "password"
+                  },
+                  "passwordRetype": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 32,
+                    "writeOnly": true,
+                    "format": "password"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Сессии отозваны" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "429": { "$ref": "#/components/responses/Error429" }
+        }
+      }
+    },
+    "/rooms/{roomId}/leave": {
+      "post": {
+        "operationId": "leaveRoom",
+        "tags": ["rooms"],
+        "summary": "Покинуть комнату до запуска (участник)",
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "path", "name": "roomId", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "204": { "description": "Без тела" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/rooms/recent-start": {
+      "get": {
+        "operationId": "recentStart",
+        "tags": ["rooms"],
+        "summary": "Проверить пропущенный старт партии",
+        "description": "Доступно участнику только в первые 15 секунд и до первого подключения к потоку стола.",
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Партия началась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "roomId": { "type": "string" },
+                    "remainingMs": { "type": "integer", "minimum": 1, "maximum": 15000 }
+                  },
+                  "required": ["roomId", "remainingMs"]
+                }
+              }
+            }
+          },
+          "204": { "description": "Автопереход не нужен" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/tables": {
+      "get": {
+        "operationId": "listActiveTables",
+        "tags": ["tables"],
+        "summary": "Открытые партии, игры друзей и свои активные партии",
+        "parameters": [],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/MatchSummary" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/history/{nick}": {
+      "get": {
+        "operationId": "getHistory",
+        "tags": ["history"],
+        "summary": "До 50 партий профиля: текущие без ended, затем завершённые",
+        "parameters": [
+          { "name": "nick", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/MatchSummary" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/tables/{roomId}/replay": {
+      "get": {
+        "operationId": "getReplay",
+        "tags": ["tables"],
+        "summary": "Кадры завершённой партии без чата, в порядке возрастания версии",
+        "parameters": [
+          { "name": "roomId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Для приватной партии — только её участникам",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "$ref": "#/components/schemas/ReplayFrame" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/tables/{roomId}/history": {
+      "get": {
+        "operationId": "getJournal",
+        "tags": ["tables"],
+        "summary": "События завершённой партии без переписки",
+        "parameters": [
+          { "name": "roomId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/TableMessage" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/leaderboard": {
+      "get": {
+        "operationId": "weeklyRatings",
+        "tags": ["leaderboard"],
+        "summary": "Топ-10 по рейтингу среди участников завершённых соревновательных игр на четверых за неделю по Москве",
+        "security": [],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "nick": { "type": "string" },
+                      "rating": { "type": "integer" },
+                      "wins": { "type": "integer" },
+                      "matches": { "type": "integer" }
+                    },
+                    "required": ["nick", "wins", "matches"]
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/matchmaking": {
+      "post": {
+        "operationId": "joinQueue",
+        "tags": ["matchmaking"],
+        "summary": "Найти трёх случайных соперников или встать в очередь",
+        "parameters": [],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "waiting": { "type": "boolean" },
+                    "roomId": { "type": "string" }
+                  },
+                  "required": ["waiting"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "get": {
+        "operationId": "queueStatus",
+        "tags": ["matchmaking"],
+        "summary": "Состояние подбора",
+        "parameters": [],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "waiting": { "type": "boolean" },
+                    "count": { "type": "integer" }
+                  },
+                  "required": ["waiting", "count"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "put": {
+        "operationId": "renewQueue",
+        "tags": ["matchmaking"],
+        "summary": "Продлить ожидание на 20 секунд",
+        "parameters": [],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "204": { "description": "Выполнено" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "delete": {
+        "operationId": "leaveQueue",
+        "tags": ["matchmaking"],
+        "summary": "Выйти из очереди",
+        "parameters": [],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "204": { "description": "Выполнено" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/messages": {
+      "get": {
+        "operationId": "inbox",
+        "tags": ["messages"],
+        "summary": "Список диалогов",
+        "parameters": [],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "nick": { "type": "string" },
+                      "text": { "type": "string" },
+                      "unread": { "type": "integer" }
+                    },
+                    "required": ["nick", "text", "unread"]
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/messages/{nick}": {
+      "get": {
+        "operationId": "thread",
+        "tags": ["messages"],
+        "summary": "Последние 100 сообщений",
+        "parameters": [
+          { "name": "nick", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "integer" },
+                      "text": { "type": "string" },
+                      "sentAt": { "type": "string", "format": "date-time" },
+                      "mine": { "type": "boolean" }
+                    },
+                    "required": ["id", "text", "sentAt", "mine"]
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      },
+      "post": {
+        "operationId": "sendDM",
+        "tags": ["messages"],
+        "summary": "Отправить личное сообщение",
+        "parameters": [
+          { "name": "nick", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "204": { "description": "Выполнено" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 1000 } },
+                "required": ["text"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/{nick}/read": {
+      "post": {
+        "operationId": "markRead",
+        "tags": ["messages"],
+        "summary": "Прочитано по указанный ID включительно",
+        "parameters": [
+          { "name": "nick", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "204": { "description": "Выполнено" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "through": { "type": "integer" } },
+                "required": ["through"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/security": {
+      "post": {
+        "operationId": "updateSecurity",
+        "tags": ["account"],
+        "summary": "Изменить почту, не завершая сессии, либо установить пароль и завершить остальные сессии",
+        "parameters": [],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Успешно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "email": { "type": "string" } },
+                  "required": ["email"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentPassword": { "type": "string", "writeOnly": true, "format": "password" },
+                  "email": { "type": "string" },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "format": "password",
+                    "minLength": 4,
+                    "maxLength": 32
+                  },
+                  "passwordRetype": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "format": "password",
+                    "minLength": 4,
+                    "maxLength": 32
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": ["email"],
+                    "not": {
+                      "anyOf": [{ "required": ["password"] }, { "required": ["passwordRetype"] }]
+                    }
+                  },
+                  { "required": ["password", "passwordRetype"], "not": { "required": ["email"] } }
+                ],
+                "description": "currentPassword обязателен при hasPassword=true. Установка пароля доступна только после добавления почты."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identicons/{seed}": {
+      "get": {
+        "operationId": "getIdenticon",
+        "summary": "Стандартный аватар с постоянным рисунком для заданного ключа",
+        "tags": ["account"],
+        "x-source": "go",
+        "security": [],
+        "parameters": [
+          { "name": "seed", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Симметричный узор 5×5",
+            "content": { "image/svg+xml": { "schema": { "type": "string" } } }
+          },
+          "404": { "$ref": "#/components/responses/Error404" }
+        }
+      }
+    },
+    "/account/identicon": {
+      "post": {
+        "operationId": "shuffleIdenticon",
+        "summary": "Сменить стандартный узор без удаления загруженного фото",
+        "tags": ["account"],
+        "x-source": "go",
+        "security": [{ "session": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": {
+          "204": { "description": "Узор обновлён" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "429": { "$ref": "#/components/responses/Error429" }
+        }
+      }
+    },
+    "/account/media/{kind}": {
+      "put": {
+        "operationId": "uploadMedia",
+        "tags": ["account"],
+        "summary": "Аватар или обложка, до 4 МБ и 8 Мп",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": { "enum": ["avatar", "cover"] }
+          }
+        ],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "204": { "description": "Выполнено" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": { "schema": { "type": "string", "format": "binary" } },
+            "image/png": { "schema": { "type": "string", "format": "binary" } }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteMedia",
+        "tags": ["account"],
+        "summary": "Удалить изображение",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": { "enum": ["avatar", "cover"] }
+          }
+        ],
+        "security": [{ "session": [] }],
+        "x-source": "go",
+        "responses": {
+          "204": { "description": "Выполнено" },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/media/{id}/{kind}": {
+      "get": {
+        "operationId": "readMedia",
+        "tags": ["media"],
+        "summary": "Изображение профиля",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": { "enum": ["avatar", "cover"] }
+          }
+        ],
+        "security": [],
+        "x-source": "go",
+        "responses": {
+          "200": {
+            "description": "Перекодированное изображение",
+            "content": { "image/jpeg": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" },
+          "403": { "$ref": "#/components/responses/Error403" },
+          "404": { "$ref": "#/components/responses/Error404" },
+          "409": { "$ref": "#/components/responses/Error409" },
+          "429": { "$ref": "#/components/responses/Error429" },
+          "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "session": { "type": "apiKey", "in": "cookie", "name": "sid" } },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "version": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["code", "message"]
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "format": "password", "writeOnly": true }
+        },
+        "required": ["email", "password"]
+      },
+      "Registration": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 32,
+            "writeOnly": true,
+            "format": "password"
+          },
+          "passwordRetype": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 32,
+            "writeOnly": true,
+            "format": "password"
+          },
+          "nick": { "type": "string", "minLength": 2, "maxLength": 20 },
+          "accepted": { "type": "boolean", "const": true }
+        },
+        "required": ["email", "password", "passwordRetype", "nick", "accepted"]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "nick": { "type": "string", "minLength": 2, "maxLength": 20 },
+          "avatar": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "matches": { "type": "integer", "minimum": 0 },
+          "wins": { "type": "integer", "minimum": 0 },
+          "email": { "type": "string", "format": "email" },
+          "cover": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "rating": { "type": "integer" },
+          "peakCapital": { "type": "integer" },
+          "hasPassword": {
+            "type": "boolean",
+            "description": "Есть ли локальный пароль. Почта может отсутствовать."
+          }
+        },
+        "required": ["id", "nick", "matches", "wins", "hasPassword"]
+      },
+      "Member": {
+        "type": "object",
+        "properties": {
+          "nick": { "type": "string", "minLength": 2, "maxLength": 20 },
+          "avatar": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "online": { "type": "boolean" },
+          "id": { "type": "integer" }
+        },
+        "required": ["nick"]
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "nick": { "type": "string", "minLength": 2, "maxLength": 20 },
+          "avatar": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "matches": { "type": "integer", "minimum": 0 },
+          "wins": { "type": "integer", "minimum": 0 },
+          "online": { "type": "boolean" },
+          "friends": { "type": "array", "items": { "$ref": "#/components/schemas/Member" } },
+          "relation": { "type": "string", "enum": ["none", "incoming", "outgoing", "friends"] },
+          "incoming": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Member" },
+            "description": "Заявки видны только владельцу профиля."
+          },
+          "outgoing": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Member" },
+            "description": "Отправленные заявки, ожидающие ответа. Видны только владельцу профиля."
+          },
+          "cover": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "rating": { "type": "integer" },
+          "peakCapital": { "type": "integer" }
+        },
+        "required": ["nick", "matches", "wins", "friends"]
+      },
+      "RoomSettings": {
+        "type": "object",
+        "properties": {
+          "private": { "type": "boolean" },
+          "autostart": { "type": "boolean" },
+          "players": { "type": "integer", "minimum": 2, "maximum": 5 },
+          "teams": { "type": "boolean" },
+          "timers": { "type": "boolean" },
+          "corner": {
+            "type": "integer",
+            "enum": [0, 1, 2, 3],
+            "description": "0 — парк, 1 — рулетка, 2 — джекпот, 3 — портал."
+          },
+          "turnSeconds": {
+            "type": "integer",
+            "enum": [15, 30, 45, 60, 75, 90],
+            "description": "Секунды на ход, покупку и оплату аренды. При создании без значения: 90 для regular, 75 для остальных. Не меняет сроки аукциона, договора и отключения в игре без таймеров."
+          },
+          "minutes": {
+            "type": "integer",
+            "enum": [15, 30, 45, 60, 90, 120, 150, 180],
+            "description": "Только при modeId=timed"
+          },
+          "modeId": {
+            "type": "string",
+            "enum": ["regular", "timed", "competitive", "speeddie", "disposition", "rearrange-v3"],
+            "description": "Обязателен для вариантов классической игры. Рейтинговые партии создаются только подбором."
+          }
+        },
+        "required": ["private", "autostart", "players", "teams", "timers", "corner"],
+        "description": "При teams=true players должен равняться 4. В Перестановке и Раскладе команды недоступны."
+      },
+      "CreateRoom": {
+        "type": "object",
+        "properties": {
+          "mode": { "type": "integer", "default": 0 },
+          "submode": { "type": "integer", "enum": [0, 2, 5, 6] },
+          "title": { "type": "string" },
+          "modeId": {
+            "type": "string",
+            "enum": ["regular", "timed", "speeddie", "disposition", "rearrange-v3"],
+            "description": "Обязателен для вариантов классической игры. Рейтинговые партии создаются только подбором."
+          },
+          "settings": { "$ref": "#/components/schemas/RoomSettings" }
+        },
+        "required": ["submode", "title", "settings"],
+        "description": "regular:0, timed:6, speeddie:2, rearrange-v3:2, disposition:5 (только трое). Настройки и заголовок проверяет сервер."
+      },
+      "Room": {
+        "type": "object",
+        "properties": {
+          "code": { "type":"string", "pattern":"^[A-Z0-9]{4}$", "description":"Только для участников ожидающей комнаты" },
+          "mode": { "type": "integer", "default": 0 },
+          "submode": { "type": "integer", "enum": [0, 1, 2, 5, 6] },
+          "title": { "type": "string" },
+          "modeId": {
+            "type": "string",
+            "enum": ["regular", "timed", "competitive", "speeddie", "disposition", "rearrange-v3"],
+            "description": "Обязателен для вариантов классической игры. Рейтинговые партии создаются только подбором."
+          },
+          "settings": { "$ref": "#/components/schemas/RoomSettings" },
+          "id": { "type": "string" },
+          "ownerId": { "type": "integer", "minimum": 0 },
+          "status": { "type": "string", "enum": ["waiting", "started", "finished"] },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["notimers", "park", "roulette", "jackpot", "wormhole"]
+            },
+            "uniqueItems": true
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "$ref": "#/components/schemas/Member" },
+                {
+                  "type": "object",
+                  "properties": { "slot": { "type": "string", "enum": ["join", "vs"] } },
+                  "required": ["slot"]
+                }
+              ]
+            }
+          }
+        },
+        "required": ["submode", "title", "id", "players"],
+        "description": "Старые демонстрационные комнаты могут не иметь настроек, владельца и статуса. В новых комнатах возвращать все эти поля. slot=vs — разделитель, не игрок."
+      },
+      "LobbyMessage": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "time": { "type": "string", "example": "17:04" },
+          "nick": { "type": "string", "minLength": 2, "maxLength": 20 },
+          "text": { "type": "string", "minLength": 1, "maxLength": 500 }
+        },
+        "required": ["id", "time", "nick", "text"]
+      },
+      "TablePlayer": {
+        "type": "object",
+        "properties": {
+          "userId": { "type": "integer", "minimum": 0 },
+          "name": { "type": "string" },
+          "avatar": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "balance": { "type": "integer" },
+          "position": { "type": "integer", "minimum": 0, "maximum": 39 },
+          "jail": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Остаток попыток выхода. При position=10 и jail=0 игрок в гостях."
+          },
+          "score": { "type": "integer" },
+          "team": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 1 }, { "type": "null" }]
+          },
+          "connected": { "type": "boolean" },
+          "status": { "enum": ["active", "timeout", "bankrupt", "surrendered"] },
+          "peakCapital": { "type": "integer" }
+        },
+        "required": ["userId", "name", "avatar", "balance", "position", "jail", "score", "team"]
+      },
+      "Field": {
+        "type": "object",
+        "properties": {
+          "index": { "type": "integer", "minimum": 0, "maximum": 39 },
+          "name": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "property",
+              "start",
+              "tax",
+              "chance",
+              "jail",
+              "police",
+              "park",
+              "roulette",
+              "jackpot",
+              "wormhole"
+            ]
+          },
+          "logo": { "type": "string" },
+          "image": { "type": "string" },
+          "description": { "type": "string" },
+          "group": { "type": "string" },
+          "price": { "type": "integer", "minimum": 0 },
+          "rent": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 },
+            "minItems": 6,
+            "maxItems": 6
+          },
+          "multipliers": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 },
+            "minItems": 2,
+            "maxItems": 2,
+            "example": [100, 250]
+          },
+          "fleetRent": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 },
+            "minItems": 4,
+            "maxItems": 4,
+            "example": [250, 500, 1000, 2000]
+          },
+          "tax": { "type": "integer", "minimum": 0, "example": 2000 },
+          "buildCost": { "type": "integer", "minimum": 0 },
+          "mortgageValue": { "type": "integer", "minimum": 0 },
+          "redeemCost": { "type": "integer", "minimum": 0 },
+          "owner": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 4 }, { "type": "null" }]
+          },
+          "level": { "type": "integer", "minimum": 0, "maximum": 5 },
+          "mortgaged": { "type": "boolean" },
+          "labelValue": { "type": "integer", "minimum": 0 },
+          "labelUnit": { "type": "string", "enum": ["k", "x"] },
+          "mortgageTurns": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15,
+            "description": "Остаток полных ходов владельца до потери заложенного поля. Дубли не считаются."
+          }
+        },
+        "required": ["index", "name", "kind", "owner", "level", "mortgaged"],
+        "description": "Порядок на доске задаёт index. Для собственности обязательны price, group и один тариф: rent[0..5] (база, 1–4 дома, отель), fleetRent по числу активных компаний либо multipliers по числу активных компаний × сумма кубиков. В полной незаложенной группе базовая аренда без построек удваивается. Сервер возвращает готовое значение для ярлыка и итоговый платёж. logo — имя локального файла, image — URL. Для налога обязателен tax.",
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "property" } } },
+            "then": {
+              "required": [
+                "price",
+                "group",
+                "mortgageValue",
+                "redeemCost",
+                "labelValue",
+                "labelUnit"
+              ],
+              "oneOf": [
+                { "required": ["rent"] },
+                { "required": ["fleetRent"] },
+                { "required": ["multipliers"] }
+              ]
+            }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "tax" } } },
+            "then": { "required": ["tax"] }
+          },
+          { "if": { "required": ["rent"] }, "then": { "required": ["buildCost"] } }
+        ],
+        "examples": [
+          {
+            "index": 12,
+            "name": "Rockstar Games",
+            "kind": "property",
+            "price": 1500,
+            "group": "9",
+            "logo": "rockstar_games.svg",
+            "multipliers": [100, 250],
+            "owner": 1,
+            "level": 0,
+            "mortgaged": false,
+            "mortgageValue": 750,
+            "redeemCost": 825,
+            "labelUnit": "x",
+            "labelValue": 100
+          }
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "available": { "type": "integer", "minimum": 0, "description": "Наличные и возможная выручка от продажи построек и залога на момент выставления счёта." },
+          "fieldIndex": { "type": "integer", "minimum": 0, "maximum": 39 },
+          "owner": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 4,
+            "description": "Индекс получателя аренды. −1 — банк."
+          },
+          "name": { "type": "string" },
+          "fee": { "type": "integer", "minimum": 0 },
+          "reason": { "enum": ["jail", "tax", "chance"] }
+        },
+        "required": ["fieldIndex", "owner", "name", "fee", "available"],
+        "description": "Сумму, получателя и причину определяет сервер. Платёж банку запрашивается только при нехватке наличных."
+      },
+      "Auction": {
+        "type": "object",
+        "properties": {
+          "fieldIndex": { "type": "integer", "minimum": 0, "maximum": 39 },
+          "price": { "type": "integer", "minimum": 0 },
+          "leader": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 4 }, { "type": "null" }]
+          },
+          "queue": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 4 } }
+        },
+        "required": ["fieldIndex", "price", "leader", "queue"]
+      },
+      "OfferSide": {
+        "type": "object",
+        "properties": {
+          "cash": { "type": "integer", "minimum": 0 },
+          "fields": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0, "maximum": 39 },
+            "uniqueItems": true
+          }
+        },
+        "required": ["cash", "fields"]
+      },
+      "Trade": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "from": { "type": "integer", "minimum": 0, "maximum": 4 },
+          "to": { "type": "integer", "minimum": 0, "maximum": 4 },
+          "give": { "$ref": "#/components/schemas/OfferSide" },
+          "receive": { "$ref": "#/components/schemas/OfferSide" }
+        },
+        "required": ["id", "from", "to", "give", "receive"]
+      },
+      "Channel": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "channel": { "type": "string", "enum": ["all", "team"] },
+              "text": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "required": ["channel", "text"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "channel": { "type": "string", "enum": ["private"] },
+              "recipient": { "type": "integer", "minimum": 0, "maximum": 4 },
+              "text": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "required": ["channel", "recipient", "text"]
+          }
+        ]
+      },
+      "TableMessage": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "integer" },
+          "round": { "type": "integer" },
+          "elapsed": { "type": "integer", "description": "С начала игры, секунд" },
+          "id": { "type": "string" },
+          "player": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 4 }, { "type": "null" }]
+          },
+          "text": { "type": "string" },
+          "chat": { "type": "boolean" },
+          "channel": { "type": "string", "enum": ["all", "team", "private"] },
+          "recipient": { "type": "integer", "minimum": 0, "maximum": 4 },
+          "name": { "type": "string" }
+        },
+        "required": ["id", "player", "text", "chat", "channel"],
+        "description": "В снимок включать только доступные участнику сообщения. chat=false — игровой журнал. Для private адаптер переводит recipient в p0…p4."
+      },
+      "ActionName": {
+        "type": "string",
+        "enum": [
+          "roll",
+          "release",
+          "buy",
+          "auction",
+          "bid",
+          "pass",
+          "payRent",
+          "dismissChance",
+          "surrender",
+          "build",
+          "sell",
+          "mortgage",
+          "redeem",
+          "propose",
+          "accept",
+          "decline",
+          "payDebt",
+          "dismissWheel",
+          "skipCorner",
+          "jump",
+          "spin",
+          "cancelTrade"
+        ]
+      },
+      "ReplayFrame": {
+        "type": "object",
+        "description": "Общий вид без команд, self = -1. Во время предложения deal содержит полные условия. Только начальный кадр содержит fields. Для любого кадра наложить lots на начальное поле без владельцев и построек. Версии могут пропускаться из-за сообщений чата.",
+        "properties": {
+          "roomId": { "type": "string" },
+          "version": { "type": "integer" },
+          "serverTime": { "type": "string", "format": "date-time" },
+          "elapsed": { "type": "integer" },
+          "round": { "type": "integer" },
+          "turn": { "type": "integer" },
+          "self": { "const": -1 },
+          "deal": { "anyOf": [{ "$ref": "#/components/schemas/Trade" }, { "type": "null" }] },
+          "actor": { "type": "integer", "description": "Индекс игрока, выполнившего команду" },
+          "action": { "type": "string", "description": "start, automatic или команда игрока" },
+          "phase": { "type": "string" },
+          "players": { "type": "array", "items": { "$ref": "#/components/schemas/TablePlayer" } },
+          "messages": { "type": "array", "items": { "$ref": "#/components/schemas/TableMessage" } },
+          "fields": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Field" } },
+          "lots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": { "type": "integer" },
+                "owner": { "type": "integer" },
+                "level": { "type": "integer" },
+                "mortgaged": { "type": "boolean" },
+                "mortgageTurns": { "type": "integer" },
+                "mortgageRound": { "type": "integer" },
+                "labelValue": { "type": "integer" },
+                "labelUnit": { "type": "string" }
+              }
+            }
+          }
+        },
+        "required": ["version", "serverTime", "phase", "action", "self", "players", "fields", "lots", "messages"]
+      },
+      "TableState": {
+        "type": "object",
+        "properties": {
+          "roomId": { "type": "string" },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Монотонно возрастает после изменений. Клиент игнорирует дубликаты и устаревшие снимки."
+          },
+          "serverTime": { "type": "string", "format": "date-time" },
+          "deadline": {
+            "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+          },
+          "self": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 4,
+            "description": "−1 для стороннего зрителя"
+          },
+          "turn": { "type": "integer", "minimum": 0, "maximum": 4 },
+          "round": { "type": "integer", "minimum": 0 },
+          "elapsed": { "type": "integer", "minimum": 0 },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "roll",
+              "dice",
+              "moving",
+              "land",
+              "buy",
+              "auction",
+              "rent",
+              "chance",
+              "trade",
+              "finished",
+              "portal",
+              "roulette",
+              "wheelResult",
+              "debt",
+              "bankruptcy",
+              "speedChoice"
+            ]
+          },
+          "players": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TablePlayer" },
+            "minItems": 2,
+            "maxItems": 5
+          },
+          "fields": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Field" },
+            "minItems": 40,
+            "maxItems": 40,
+            "description": "Ровно 40 клеток по кругу, начиная со старта; index равен позиции элемента в массиве."
+          },
+          "dice": {
+            "oneOf": [
+              { "type": "array", "maxItems": 0 },
+              {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1, "maximum": 6 },
+                "minItems": 2,
+                "maxItems": 3
+              }
+            ]
+          },
+          "messages": { "type": "array", "items": { "$ref": "#/components/schemas/TableMessage" } },
+          "payment": { "anyOf": [{ "$ref": "#/components/schemas/Payment" }, { "type": "null" }] },
+          "chance": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "text": { "type": "string" },
+                  "amount": { "type": "integer" },
+                  "effect": { "enum": ["cash", "repair", "back", "start", "fleet", "jail"] }
+                },
+                "required": ["text", "amount"]
+              },
+              { "type": "null" }
+            ]
+          },
+          "auction": { "anyOf": [{ "$ref": "#/components/schemas/Auction" }, { "type": "null" }] },
+          "deal": { "description": "В текущей игре условия видны только двум участникам договора.", "anyOf": [{ "$ref": "#/components/schemas/Trade" }, { "type": "null" }] },
+          "tradeParties": { "type": ["array", "null"], "minItems": 2, "maxItems": 2, "items": { "type": "integer" }, "description": "Для остальных игроков и наблюдателей — индексы отправителя и адресата без условий." },
+          "jackpot": { "type": "integer", "minimum": 0 },
+          "allowedActions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ActionName" },
+            "uniqueItems": true,
+            "description": "Только доступные текущему пользователю команды. Управление и договоры — до броска; при нехватке на аренду разрешены продажа построек и залог."
+          },
+          "fieldActions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fieldIndex": { "type": "integer", "minimum": 0, "maximum": 39 },
+                "actions": {
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["build", "sell", "mortgage", "redeem"] },
+                  "uniqueItems": true
+                }
+              },
+              "required": ["fieldIndex", "actions"]
+            }
+          },
+          "winner": {
+            "type": ["integer", "null"],
+            "description": "Идентификатор победившей команды"
+          },
+          "timers": { "type": "boolean" },
+          "teams": { "type": "boolean" },
+          "started": { "type": "string", "format": "date-time" },
+          "turnSeconds": {
+            "type": "integer",
+            "enum": [15, 30, 45, 60, 75, 90],
+            "default": 75,
+            "description": "Секунды на ход, покупку и оплату аренды. Не меняет сроки аукциона, договора и отключения в игре без таймеров."
+          },
+          "portal": {
+            "anyOf": [
+              { "type": "null" },
+              {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 28,
+                "uniqueItems": true,
+                "items": { "type": "integer", "minimum": 0, "maximum": 39 }
+              }
+            ]
+          },
+          "wheel": {
+            "anyOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "properties": {
+                  "number": { "type": "integer", "minimum": 0, "maximum": 36 },
+                  "color": { "enum": ["red", "black", "green"] },
+                  "amount": { "type": "integer" }
+                },
+                "required": ["number", "color", "amount"]
+              }
+            ]
+          },
+          "mortgageTerm": { "type": "integer", "minimum": 1, "example": 15 },
+          "auctionStep": { "type": "integer", "minimum": 1, "example": 100 },
+          "stakeStep": { "type": "integer", "minimum": 1, "example": 100 },
+          "maxStake": { "type": "integer", "minimum": 1, "example": 1000 },
+          "accountId": { "type": "integer" },
+          "viewers": { "type": "array", "items": { "type": "string" } },
+          "modeId": {
+            "type": "string",
+            "enum": ["regular", "timed", "competitive", "speeddie", "disposition", "rearrange-v3"],
+            "description": "Обязателен для вариантов классической игры. Рейтинговые партии создаются только подбором."
+          },
+          "title": { "type": "string" },
+          "endsAt": { "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+          "winningTeams": { "type": "array", "items": { "type": "integer" } }
+        },
+        "required": [
+          "roomId",
+          "version",
+          "serverTime",
+          "deadline",
+          "self",
+          "turn",
+          "round",
+          "elapsed",
+          "phase",
+          "players",
+          "fields",
+          "dice",
+          "messages",
+          "payment",
+          "chance",
+          "auction",
+          "deal",
+          "jackpot",
+          "allowedActions",
+          "fieldActions"
+        ],
+        "description": "Персональный снимок по стабильным индексам игроков. Сетевой сервер хранит фазы броска, движения и расчёта. deadline задаёт время следующего перехода. SSE state передаёт полный снимок, heartbeat поддерживает соединение. В 2×2 аренды между союзниками нет, владения раздельные. Сначала действуют обязательства, затем переход хода. Результат карты Шанс применяется при закрытии или по дедлайну."
+      },
+      "Command": {
+        "type": "object",
+        "properties": {
+          "commandId": { "type": "string", "format": "uuid" },
+          "expectedVersion": { "type": "integer", "minimum": 0 },
+          "action": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "roll",
+                      "release",
+                      "buy",
+                      "auction",
+                      "bid",
+                      "pass",
+                      "payRent",
+                      "dismissChance",
+                      "surrender",
+                      "payDebt",
+                      "dismissWheel",
+                      "skipCorner"
+                    ]
+                  }
+                },
+                "required": ["type"],
+                "additionalProperties": false,
+                "description": "payDebt — списать долг банку после продажи или залога; payRent — перевести аренду; skipCorner — отказаться от рулетки или портала; dismissWheel — закрыть результат."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["build", "sell", "mortgage", "redeem", "jump"]
+                  },
+                  "fieldIndex": { "type": "integer", "minimum": 0, "maximum": 39 }
+                },
+                "required": ["type", "fieldIndex"],
+                "additionalProperties": false,
+                "description": "jump: fieldIndex должен входить в три направления портала из последнего снимка."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "const": "propose" },
+                  "to": { "type": "integer", "minimum": 0, "maximum": 4 },
+                  "give": { "$ref": "#/components/schemas/OfferSide" },
+                  "receive": { "$ref": "#/components/schemas/OfferSide" }
+                },
+                "required": ["type", "to", "give", "receive"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "type": "string", "enum": ["accept", "decline", "cancelTrade"] },
+                  "tradeId": { "type": "string" }
+                },
+                "required": ["type", "tradeId"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "const": "spin" },
+                  "color": { "enum": ["red", "black"] },
+                  "stake": { "type": "integer", "minimum": 100, "maximum": 1000, "multipleOf": 100 }
+                },
+                "required": ["type", "color", "stake"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": ["commandId", "expectedVersion", "action"],
+        "additionalProperties": false,
+        "example": {
+          "commandId": "042c3d76-5eb4-4898-9d82-fdaee31ad847",
+          "expectedVersion": 17,
+          "action": { "type": "payRent" }
+        },
+        "description": "Повтор commandId тем же пользователем с тем же телом не повторяет списание. Проверить версию, сессию, разрешённость действия и владение. Сервер сам бросает кубики, считает аренду, применяет таймауты и передаёт ход. После дубля — повторный бросок, третий дубль — тюрьма. Команды endTurn нет."
+      },
+      "MatchSummary": {
+        "type": "object",
+        "properties": {
+          "hasReplay": { "type": "boolean" },
+          "modeId": { "type": "string" },
+          "roomId": { "type": "string" },
+          "title": { "type": "string" },
+          "players": { "type": "array", "items": { "type": "string" } },
+          "teams": { "type": "boolean" },
+          "round": { "type": "integer" },
+          "started": { "type": "string", "format": "date-time" },
+          "ended": { "type": "string", "format": "date-time" },
+          "won": { "type": "boolean" },
+          "peakCapital": { "type": "integer" },
+          "score": { "type": "integer" },
+          "viewers": { "type": "integer" },
+          "ratingDelta": { "type": "integer" }
+        },
+        "required": [
+          "roomId",
+          "title",
+          "players",
+          "teams",
+          "round",
+          "started",
+          "won",
+          "peakCapital",
+          "score",
+          "viewers",
+          "ratingDelta"
+        ]
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Ошибка ввода",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Error429": {
+        "description": "Слишком много запросов",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Error500": {
+        "description": "Ошибка сервера",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "InvalidCredentials": {
+        "description": "Неверные учётные данные",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Error409": {
+        "description": "Конфликт данных или версии. При устаревшей версии запросить новый снимок.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Error401": {
+        "description": "Нужен вход",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Error403": {
+        "description": "Действие запрещено",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Error404": {
+        "description": "Объект не найден",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    }
+  }
+}

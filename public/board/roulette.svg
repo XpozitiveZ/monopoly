@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Рулетка</title>
+  <defs>
+    <linearGradient id="wood" x2=".6" y2="1">
+      <stop stop-color="#f8af5c"/><stop offset="1" stop-color="#aa4626"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".8" y2="1">
+      <stop stop-color="#fff5a8"/><stop offset=".5" stop-color="#ffc84b"/><stop offset="1" stop-color="#d5821c"/>
+    </linearGradient>
+  </defs>
+  <circle cx="80" cy="85" r="73" fill="#723328"/>
+  <circle cx="80" cy="78" r="73" fill="url(#wood)"/>
+  <circle cx="80" cy="78" r="65" fill="#283448" stroke="#ffdb7c" stroke-width="3"/>
+  <g transform="translate(80 78) rotate(-99)" fill="none">
+    <circle r="51" pathLength="20" stroke="#ef4655" stroke-width="24" stroke-dasharray="1 1"/>
+    <circle r="51" pathLength="20" stroke="#25b68a" stroke-width="24" stroke-dasharray="1 19"/>
+    <circle r="51" pathLength="20" stroke="white" stroke-width="24" stroke-dasharray=".076 .924"/>
+    <circle r="39" fill="#923d34" stroke="#ffd774" stroke-width="3"/>
+    <circle r="32" fill="#c15f3b"/>
+    <g transform="rotate(42)" stroke-linecap="round">
+      <path d="M-25 3h50M0-22v50" stroke="#8a3722" stroke-width="9"/>
+      <path d="M-25 0h50M0-25v50" stroke="#ffdf72" stroke-width="8"/>
+    </g>
+    <circle r="13" fill="url(#gold)" stroke="#874622" stroke-width="2"/>
+    <circle cx="6" cy="-6" r="4" fill="#fff5ab"/>
+  </g>
+  <circle cx="122" cy="48" r="9" fill="#202c42" opacity=".45"/>
+  <circle cx="122" cy="45" r="8" fill="#e1e9fa"/>
+  <circle cx="120" cy="43" r="5" fill="#fff"/>
+</svg>

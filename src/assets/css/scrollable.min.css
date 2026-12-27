@@ -1,0 +1,33 @@
+.scr {
+  position: relative;
+  overflow: hidden;
+}
+.scr-window {
+  overflow: scroll;
+  overflow-x: hidden;
+}
+.scr-content {
+  padding: 0.1px;
+  min-height: 100%;
+}
+.scr-pane {
+  box-sizing: border-box;
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 2px;
+  width: 10px;
+  height: 100%;
+  overflow: hidden;
+}
+.scr-pane-handler {
+  border-radius: 999px;
+  width: 6px;
+  height: 20px;
+  background-color: transparent;
+  will-change: transform;
+  transition: background-color 0.3s ease;
+}
+.scr-pane._visible .scr-pane-handler {
+  background-color: rgba(0, 0, 0, 0.5);
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Парк</title>
+  <defs>
+    <clipPath id="sky"><circle cx="80" cy="80" r="73"/></clipPath>
+    <g id="tree">
+      <path fill="#409968" d="M0 0C-34 0-33-36-16-66Q0-95 16-66C33-36 34 0 0 0Z"/>
+      <path fill="#7fc34b" d="M0-80C-19-80-48 0 0 0Z"/>
+      <path stroke="#72533d" stroke-width="5" stroke-linecap="round" fill="none" d="M0 22v-68m0 22 12-13M0-13l-12-13"/>
+    </g>
+  </defs>
+  <g clip-path="url(#sky)">
+    <path fill="#a3e1fc" d="M0 0h160v160H0z"/>
+    <circle cx="95" cy="39" r="16" fill="#ffca4b"/>
+    <path fill="#fff" d="M56 59a8 8 0 0 1 9-9 12 12 0 0 1 23 3 7 7 0 0 1 9 6z"/>
+    <path fill="#91ca51" d="M0 104Q65 75 160 100v60H0Z"/>
+    <path fill="#60ae59" d="M0 124Q85 97 160 118v42H0Z"/>
+    <path fill="#ffe2a3" d="M116 108Q131 119 92 126T55 160h65q-52-15-5-27t10-25"/>
+    <use href="#tree" transform="translate(36 90) scale(1.13)"/>
+    <use href="#tree" transform="translate(130 90) scale(.8)"/>
+    <g fill="#f69743" stroke="#984d32" stroke-width="2">
+      <rect x="50" y="76" width="61" height="22" rx="3"/>
+      <path d="M50 87h61M49 103h63l6 8H43Z"/>
+    </g>
+    <path stroke="#3b4959" stroke-width="5" stroke-linecap="round" d="M56 97v6m48-6v6m-52 10v9m56-9v9m-64-10h73"/>
+  </g>
+</svg>

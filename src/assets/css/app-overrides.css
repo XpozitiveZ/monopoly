@@ -1,0 +1,152 @@
+/* Layout adjustments. Keep the archived base rules as the source of truth. */
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+body {
+  min-width: 320px;
+  overflow-x: hidden;
+}
+#app {
+  min-height: calc(100vh - 75px);
+}
+.site-shell {
+  min-height: calc(100vh - 75px);
+}
+.site-shell {
+  display: flex;
+  flex-direction: column;
+}
+.site-shell > main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.site-shell > .footer {
+  flex: 0 0 auto;
+}
+.site-shell-home > main {
+  flex: 0 0 auto;
+}
+.site-shell > main > .widther {
+  margin-top: 25px;
+}
+.site-shell > main > .settings.widther {
+  display: grid;
+  align-content: start;
+}
+.site-shell > main > .friends.widther {
+  width: min(100% - 40px, 1000px) !important;
+}
+.widther {
+  width: min(100% - 40px, 1000px) !important;
+  margin-right: auto !important;
+  margin-left: auto !important;
+}
+.auth.widther {
+  width: min(100% - 40px, 740px) !important;
+}
+.button,
+.btn {
+  cursor: pointer;
+}
+dialog.block:not([open]) {
+  display: none;
+}
+.header {
+  position: absolute;
+  min-width: 0;
+  border-radius: 0;
+}
+.header:not(.header-home) {
+  background: var(--color-block-bg) !important;
+}
+.header-home {
+  background: transparent !important;
+}
+.content,
+.navbar {
+  display: contents;
+}
+.footer {
+  width: 100%;
+}
+.footer-content {
+  width: min(100% - 40px, 1000px) !important;
+}
+
+@media (max-width: 760px) {
+  .index-bigboard {
+    margin-bottom: 80px;
+    padding-top: 100px;
+    height: auto;
+    min-height: 610px;
+  }
+  .index-bigboard-top-title {
+    font-size: clamp(2rem, 8vw, 3.25rem);
+  }
+  .index-bigboard-top-text {
+    padding: 0 12px;
+    font-size: 1rem;
+  }
+  .index-bigboard-picture picture {
+    width: 100%;
+  }
+  .index-title {
+    padding: 0 16px;
+    font-size: clamp(1.8rem, 6vw, 2.7rem);
+  }
+  .index-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.25rem;
+  }
+  .index-features-one-image {
+    height: 125px;
+  }
+  .index-features-one-text h4 {
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .header .header-logo > svg {
+    height: 25px !important;
+  }
+  .index-features {
+    grid-template-columns: 1fr;
+  }
+  .index-features-one {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+  }
+  .index-features-one-image {
+    height: 90px;
+  }
+  .index-features-one-text {
+    margin-top: 0;
+  }
+}
+
+/* Settings page uses the archived 9/3 column layout, not the generic 12-column grid. */
+.site-shell > main > .settings.widther {
+  display: grid !important;
+  grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr);
+  grid-column-gap: 25px;
+  align-items: start;
+}
+.site-shell > main > .settings.widther > .col-9 { grid-column: 1; min-width: 0; }
+.site-shell > main > .settings.widther > .col-3 { grid-column: 2; min-width: 0; }
+.site-shell > main > .settings.widther > .col-9 > .processing-default { min-width: 0; }
+@media (max-width: 760px) {
+  .site-shell > main > .settings.widther { grid-template-columns: minmax(0, 1fr); }
+  .site-shell > main > .settings.widther > .col-9,
+  .site-shell > main > .settings.widther > .col-3 { grid-column: 1; }
+}

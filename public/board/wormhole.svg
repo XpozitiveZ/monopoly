@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Портал</title>
+  <defs>
+    <linearGradient id="rim" x2=".8" y2="1">
+      <stop stop-color="#35e5ed"/><stop offset=".5" stop-color="#4781ef"/><stop offset="1" stop-color="#a44dda"/>
+    </linearGradient>
+    <radialGradient id="depth">
+      <stop stop-color="#131a49"/><stop offset=".7" stop-color="#493690"/><stop offset="1" stop-color="#8054db"/>
+    </radialGradient>
+    <path id="arm" d="M80 80C52 91 19 70 25 37 40 14 67 5 93 11 25 21 29 91 80 80Z"/>
+    <path id="star" d="M0-11 3-3 11 0 3 3 0 11-3 3-11 0-3-3Z"/>
+  </defs>
+  <circle cx="80" cy="80" r="70" fill="url(#rim)"/>
+  <circle cx="80" cy="80" r="56" fill="url(#depth)"/>
+  <g fill="#6fefff">
+    <use href="#arm"/><use href="#arm" transform="rotate(180 80 80)"/>
+  </g>
+  <g fill="#caa0ff">
+    <use href="#arm" transform="rotate(90 80 80)"/><use href="#arm" transform="rotate(270 80 80)"/>
+  </g>
+  <circle cx="80" cy="80" r="16" fill="#201954"/>
+  <g fill="#fff">
+    <use href="#star" transform="translate(49 44)"/>
+    <use href="#star" transform="translate(105 112) scale(.75)"/>
+    <circle cx="113" cy="60" r="3"/><circle cx="59" cy="109" r="2"/>
+  </g>
+  <g fill="#ffbd41"><use href="#star" transform="translate(137 25)"/><use href="#star" transform="translate(21 130) scale(.75)"/></g>
+</svg>

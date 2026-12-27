@@ -1,0 +1,85 @@
+.friends .friends-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  align-content: start;
+  column-gap: 16px;
+  min-width: 0;
+}
+.friends .friends-list .friends-list-one {
+  display: flex;
+  min-width: 0;
+  height: 95px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.friends .friends-list .friends-list-one .friends-list-one-avatar {
+  flex: none;
+  width: 75px;
+  height: 75px;
+  border-radius: 3px;
+  background-size: cover;
+  background-position: center;
+}
+.friends .friends-list .friends-list-one .friends-list-one-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-width: 0;
+  padding-left: 15px;
+}
+.friends .friends-list .friends-list-one .friends-list-one-info .friends-list-one-info-nick {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  height: 25px;
+  font-weight: 300;
+  font-size: 21px;
+  line-height: 25px;
+}
+.friends
+  .friends-list
+  .friends-list-one
+  .friends-list-one-info
+  .friends-list-one-info-nick
+  span[mnpl-type='nick'] {
+  color: #656d78;
+  border-bottom: 1px solid rgba(101, 109, 120, 0.25);
+}
+.friends
+  .friends-list
+  .friends-list-one
+  .friends-list-one-info
+  .friends-list-one-info-nick
+  span[mnpl-type='approved'] {
+  position: relative;
+  top: -1px;
+  margin-left: 7px;
+  font-family: Ionicons;
+  font-size: 18px;
+  color: #aab2bd;
+}
+.friends
+  .friends-list
+  .friends-list-one
+  .friends-list-one-info
+  .friends-list-one-info-nick
+  span[mnpl-type='approved']:after {
+  content: '\f122';
+}
+.friends
+  .friends-list
+  .friends-list-one
+  .friends-list-one-info
+  .friends-list-one-info-nick
+  span[mnpl-type='online'] {
+  display: inline-block;
+  position: relative;
+  top: -3px;
+  margin-left: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 100%;
+  background: #8cc152;
+}
