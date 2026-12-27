@@ -1,0 +1,7 @@
+.vscode/
+backend/*
+frontend/*
+.env
+
+!backend/.gitkeep
+!frontend/.gitkeep
