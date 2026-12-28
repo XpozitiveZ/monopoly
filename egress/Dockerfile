@@ -35,6 +35,7 @@ ENV WG_QUICK_USERSPACE_IMPLEMENTATION=amneziawg-go
 COPY entrypoint.sh /entrypoint.sh
 COPY tinyproxy.conf /etc/tinyproxy.conf
 COPY tinyproxy.filter /etc/tinyproxy.filter
-RUN chmod +x /entrypoint.sh
+RUN sed -i 's/\r$//' /entrypoint.sh /etc/tinyproxy.conf /etc/tinyproxy.filter \
+    && chmod +x /entrypoint.sh
 EXPOSE 8888/tcp
 ENTRYPOINT ["/entrypoint.sh"]
