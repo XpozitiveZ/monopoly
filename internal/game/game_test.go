@@ -57,7 +57,7 @@ func TestDoublesAndJail(t *testing.T) {
 			g.Expire(*g.Deadline)
 		}
 	}
-	if g.Turn != 1 || g.Players[0].Position != 10 || g.Players[0].Jail != 3 || g.Jackpot != 4000 {
+	if g.Turn != 1 || g.Players[0].Position != 10 || g.Players[0].Jail != 3 || g.Players[0].Balance != 11000 {
 		t.Fatal(g.Players)
 	}
 }
@@ -117,7 +117,13 @@ func TestTradeAuctionAndRent(t *testing.T) {
 		t.Fatal("monopoly")
 	}
 	for range 5 {
+		for range len(g.Players) {
+			g.finish(g.Started)
+		}
 		act(t, g, 0, Action{Type: "build", Index: 3})
+		for range len(g.Players) {
+			g.finish(g.Started)
+		}
 		act(t, g, 0, Action{Type: "build", Index: 1})
 	}
 	if g.Rate(g.Fields[3]) != 4500 {

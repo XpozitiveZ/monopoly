@@ -37,10 +37,11 @@ func (g *State) settle(now time.Time) {
 		g.log(g.Turn, "платит %dk за аренду %s → %s", v.Fee, v.Name, g.Players[v.Owner].Name)
 	} else {
 		g.log(g.Turn, "%s · −%dk", v.Name, v.Fee)
-		if v.Reason == "tax" {
-			g.Jackpot += v.Fee
+		if v.Reason == "lap" {
+			g.visit(now)
+			return
 		}
-		if v.Reason == "jail" {
+		if v.Reason == "jail" && g.ModeID != "retro" {
 			g.startMovement(now)
 			return
 		}

@@ -14,7 +14,7 @@ func TestSimulatedGames(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long-running simulation")
 	}
-	for _, mode := range []string{"regular", "speeddie", "disposition", "rearrange-v3", "timed"} {
+	for _, mode := range []string{"regular", "speeddie", "disposition", "rearrange-v3", "timed", "retro"} {
 		t.Run(mode, func(t *testing.T) {
 			runs := 250
 			if mode == "regular" {
@@ -129,8 +129,14 @@ func strategy(g *State, i int, r *rand.Rand) Action {
 		}
 		return Action{Type: "accept", TradeID: g.Deal.ID}
 	case "buy":
+		if g.ModeID == "retro" && p.Balance < g.PurchasePrice {
+			return Action{Type: "declineBuy"}
+		}
 		if p.Balance >= g.Fields[p.Position].Price && r.IntN(4) != 0 {
 			return Action{Type: "buy"}
+		}
+		if g.ModeID == "retro" {
+			return Action{Type: "declineBuy"}
 		}
 		return Action{Type: "auction"}
 	case "auction":
@@ -157,9 +163,13 @@ func strategy(g *State, i int, r *rand.Rand) Action {
 		}
 	case "roulette":
 		if p.Balance >= 100 {
-			return Action{Type: "spin", Color: "red", Stake: 100}
+			return Action{Type: "spin", Bullets: 1}
 		}
 		return Action{Type: "skipCorner"}
+	case "portalOffer":
+		return Action{Type: "openPortal"}
+	case "jackpot":
+		return Action{Type: "jackpot", Faces: []int{1, 2}}
 	case "portal":
 		return Action{Type: "jump", Index: g.Portal[r.IntN(len(g.Portal))]}
 	case "speedChoice":
@@ -184,7 +194,7 @@ func invariants(g *State) error {
 		if f.Level < 0 || f.Level > 5 || f.Level > 0 && (f.Owner == nil || f.Mortgaged || f.Cost == 0) {
 			return fmt.Errorf("invalid level on %d", k)
 		}
-		if f.Mortgaged && (f.Owner == nil || f.MortgageTurns <= 0) {
+		if f.Mortgaged && (f.Owner == nil || f.MortgageTurns <= 0 && g.ModeID != "retro") {
 			return fmt.Errorf("invalid mortgage %d", k)
 		}
 	}

@@ -168,9 +168,16 @@ func rate(ctx context.Context, tx *sql.Tx, g *game.State) error {
 			continue
 		}
 		loss := max(1, int(math.Round(32/float64(len(ratings)-1)/(1+math.Pow(10, float64(ratings[winner]-rating)/400)))))
+		for _, p := range g.Players {
+			if p.ID == id && (p.Status == "timeout" || p.Status == "surrendered") {
+				loss += 5
+			}
+		}
+		loss = min(loss, rating)
 		deltas[id] = -loss
 		deltas[winner] += loss
 	}
+	deltas[winner] = min(deltas[winner], 5000-ratings[winner])
 	for id, delta := range deltas {
 		if _, err := tx.ExecContext(ctx, `WITH scored AS (UPDATE match_results SET rating_delta=$1 WHERE room_id=$2 AND user_id=$3 RETURNING user_id)
  UPDATE accounts SET rating=rating+$1 FROM scored WHERE id=scored.user_id`, delta, g.Room, id); err != nil {

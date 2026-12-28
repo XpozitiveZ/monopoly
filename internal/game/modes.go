@@ -13,6 +13,17 @@ func (g *State) Configure(mode, title string, minutes int) {
 	if mode == "timed" {
 		g.EndsAt = after(g.Started, time.Duration(minutes)*time.Minute)
 	}
+	if g.fast() {
+		g.Fields[0].Description = "За прохождение старта +2 000k первые 45 минут. За остановку ещё +1 000k."
+	}
+	if mode == "retro" {
+		g.retro()
+		return
+	}
+	if mode == "disposition" {
+		g.distribute()
+		return
+	}
 	if !g.freeBuild() {
 		return
 	}
@@ -26,29 +37,25 @@ func (g *State) Configure(mode, title string, minutes int) {
 		j := g.random(i + 1)
 		indexes[i], indexes[j] = indexes[j], indexes[i]
 	}
-	if mode == "disposition" {
-		for i, k := range indexes {
-			owner := i % len(g.Players)
-			g.Fields[k].Owner = &owner
+	original := slices.Clone(g.Fields)
+	j := 0
+	for i, f := range original {
+		if f.Kind != "property" {
+			continue
 		}
-	} else {
-		original := slices.Clone(g.Fields)
-		j := 0
-		for i, f := range original {
-			if f.Kind != "property" {
-				continue
-			}
-			g.Fields[i] = original[indexes[j]]
-			g.Fields[i].Index = i
-			j++
-		}
+		g.Fields[i] = original[indexes[j]]
+		g.Fields[i].Index = i
+		j++
 	}
 	g.UpdatePeaks()
 }
-func (g *State) freeBuild() bool { return g.ModeID == "disposition" || g.ModeID == "rearrange-v3" }
+func (g *State) freeBuild() bool { return g.ModeID == "rearrange-v3" }
 func (g *State) steps() int {
 	sum := 0
-	for _, n := range g.Dice {
+	for i, n := range g.Dice {
+		if i == 2 && n > 3 {
+			break
+		}
 		sum += n
 	}
 	return sum

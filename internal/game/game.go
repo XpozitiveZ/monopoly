@@ -16,6 +16,13 @@ import (
 var board []byte
 
 type Player struct {
+	Sold     bool `json:"sold"`
+	Skip     bool `json:"skip"`
+	Reverse  bool `json:"reverse"`
+	Discount int  `json:"discount"`
+	Shield   int  `json:"shield"`
+
+	Bail        bool    `json:"bail"`
 	PeakCapital int     `json:"peakCapital"`
 	ID          int64   `json:"userId"`
 	Name        string  `json:"name"`
@@ -81,28 +88,33 @@ type Message struct {
 	Text      string `json:"text"`
 }
 type State struct {
-	ModeID         string        `json:"modeId"`
-	Title          string        `json:"title"`
-	EndsAt         *time.Time    `json:"endsAt"`
-	WinningTeams   []int         `json:"winningTeams,omitempty"`
-	draw           func(int) int // Deterministic tests only; never serialized.
-	Room           string        `json:"roomId"`
-	Version        int64         `json:"version"`
-	Players        []Player      `json:"players"`
-	Fields         []Field       `json:"fields"`
-	Timers         bool          `json:"timers"`
-	TurnSeconds    int           `json:"turnSeconds"`
-	Teams          bool          `json:"teams"`
-	Started        time.Time     `json:"started"`
-	Deadline       *time.Time    `json:"deadline"`
-	Remaining      time.Duration `json:"remaining"`
-	Phase          string        `json:"phase"`
-	Turn           int           `json:"turn"`
-	Round          int           `json:"round"`
-	Dice           []int         `json:"dice"`
-	Doubles        int           `json:"doubles"`
-	Extra          bool          `json:"extra"`
-	Jackpot        int           `json:"jackpot"`
+	Built         map[string]bool `json:"built"`
+	Travel        int             `json:"travel"`
+	Express       bool            `json:"express"`
+	Speed         string          `json:"speed"`
+	PurchasePrice int             `json:"purchasePrice"`
+	ModeID        string          `json:"modeId"`
+	Title         string          `json:"title"`
+	EndsAt        *time.Time      `json:"endsAt"`
+	WinningTeams  []int           `json:"winningTeams,omitempty"`
+	draw          func(int) int   // Deterministic tests only; never serialized.
+	Room          string          `json:"roomId"`
+	Version       int64           `json:"version"`
+	Players       []Player        `json:"players"`
+	Fields        []Field         `json:"fields"`
+	Timers        bool            `json:"timers"`
+	TurnSeconds   int             `json:"turnSeconds"`
+	Teams         bool            `json:"teams"`
+	Started       time.Time       `json:"started"`
+	Deadline      *time.Time      `json:"deadline"`
+	Remaining     time.Duration   `json:"remaining"`
+	Phase         string          `json:"phase"`
+	Turn          int             `json:"turn"`
+	Round         int             `json:"round"`
+	Dice          []int           `json:"dice"`
+	Doubles       int             `json:"doubles"`
+	Extra         bool            `json:"extra"`
+
 	Payment        *Payment      `json:"payment"`
 	Auction        *Auction      `json:"auction"`
 	Chance         *Chance       `json:"chance"`
@@ -137,9 +149,11 @@ func New(id string, players []Player, teams, timers bool, corner, turnSeconds in
 	case 0:
 		g.Fields[20] = Field{Index: 20, Kind: "park", Name: "Парк", Description: "Место для отдыха. Вы ничего не платите и не получаете."}
 	case 1:
-		g.Fields[20] = Field{Index: 20, Kind: "roulette", Name: "Рулетка", Description: "Поставьте на красное или чёрное. Угадали — получите сумму ставки дополнительно. Ноль выигрывает банк. Можно отказаться."}
+		g.Fields[20] = Field{Index: 20, Kind: "roulette", Name: "Рулетка", Description: "От 1 до 5 патронов. Осечка приносит 1 000k за патрон, выстрел означает выбывание."}
+	case 2:
+		g.Fields[20].Description = "Отметьте грани кубика. Выигрыш от 6 000k до 1 000k при совпадении."
 	case 3:
-		g.Fields[20] = Field{Index: 20, Kind: "wormhole", Name: "Портал", Description: "Выберите одну из трёх случайных компаний или останьтесь на месте. Перенос без бонуса за старт. Правила покупки и аренды действуют."}
+		g.Fields[20] = Field{Index: 20, Kind: "wormhole", Name: "Портал", Description: "Три направления бесплатно, каждое следующее — 500k. После открытия нужно выбрать клетку."}
 	}
 	for i := range g.Fields {
 		f := &g.Fields[i]
@@ -230,7 +244,17 @@ func (g *State) begin(now time.Time) {
 	g.phase("roll", now, g.turnTime())
 }
 func (g *State) finish(now time.Time) {
+	if g.Express && g.Active(g.Turn) {
+		g.Express = false
+		if g.Players[g.Turn].Jail == 0 && g.expressMove(now) {
+			return
+		}
+	}
 	g.Portal = nil
+	g.Speed = ""
+	g.Travel = 0
+	g.Express = false
+	g.PurchasePrice = 0
 	g.Wheel = nil
 	g.Payment = nil
 	g.Chance = nil
@@ -239,6 +263,7 @@ func (g *State) finish(now time.Time) {
 	if g.Extra && g.Active(g.Turn) {
 		g.log(g.Turn, "ходит ещё раз за дубль")
 	} else {
+		g.Built = nil
 		g.ageMortgages()
 		g.Doubles = 0
 		for {
@@ -247,6 +272,12 @@ func (g *State) finish(now time.Time) {
 				g.Round++
 			}
 			if g.Active(g.Turn) {
+				if g.Players[g.Turn].Skip {
+					g.Players[g.Turn].Skip = false
+					g.log(g.Turn, "пропускает ход")
+					g.ageMortgages()
+					continue
+				}
 				break
 			}
 		}
@@ -287,6 +318,11 @@ func (g *State) random(n int) int {
 }
 func (g *State) jail() {
 	p := &g.Players[g.Turn]
+	if p.Bail {
+		p.Bail = false
+		g.log(g.Turn, "использует помощь адвоката")
+		return
+	}
 	p.Position = 10
 	p.Jail = 3
 	g.Extra = false
@@ -309,6 +345,14 @@ func (g *State) resolve(now time.Time) {
 			return
 		}
 		g.log(i, "выходит из тюрьмы")
+	} else if g.triple() {
+		g.Extra = false
+		g.Speed = "triple"
+		for k := range g.Fields {
+			g.Portal = append(g.Portal, k)
+		}
+		g.phase("speedChoice", now, g.choiceTime())
+		return
 	} else if a == b {
 		g.Doubles++
 		if g.Doubles == 3 {
@@ -320,30 +364,46 @@ func (g *State) resolve(now time.Time) {
 	}
 	g.startMovement(now)
 }
-func (g *State) startMovement(now time.Time) {
-	if len(g.Dice) == 3 && g.Dice[0] == g.Dice[1] && g.Dice[1] == g.Dice[2] {
-		g.log(g.Turn, "выбрасывает трипл и выбирает компанию")
-		g.Extra = false
-		for i, f := range g.Fields {
-			if f.Kind == "property" {
-				g.Portal = append(g.Portal, i)
-			}
-		}
-		g.phase("speedChoice", now, g.turnTime())
-		return
+func (g *State) choiceTime() time.Duration {
+	if !g.Timers {
+		return g.turnTime()
 	}
-	// One persisted transition instead of a database write per animation frame.
-	g.phase("moving", now, time.Duration(g.steps())*125*time.Millisecond)
+	return 10 * time.Second
 }
-
+func (g *State) startMovement(now time.Time) {
+	steps := g.steps()
+	if len(g.Dice) == 3 {
+		switch g.Dice[2] {
+		case 4, 5:
+			g.Speed = "bus"
+			for _, n := range []int{steps, g.Dice[0], g.Dice[1]} {
+				k := (g.Players[g.Turn].Position + g.direction()*n + 40) % 40
+				if !slices.Contains(g.Portal, k) {
+					g.Portal = append(g.Portal, k)
+				}
+			}
+			g.phase("speedChoice", now, g.choiceTime())
+			return
+		case 6:
+			g.Express = true
+			g.Speed = "express"
+		}
+	}
+	g.move(steps, now)
+}
 func (g *State) land(now time.Time) {
-	i := g.Turn
-	p := &g.Players[i]
-	p.Position += g.steps()
-	if p.Position >= 40 {
-		p.Position -= 40
-		p.Balance += 2000
-		g.log(i, "проходит старт · +2,000k")
+	p := &g.Players[g.Turn]
+	n := g.Travel
+	if n == 0 {
+		n = g.steps()
+	}
+	if p.Position+n >= 40 {
+		p.Position = (p.Position + n) % 40
+		if g.crossStart(now) {
+			return
+		}
+	} else {
+		p.Position = (p.Position + n + 40) % 40
 	}
 	g.visit(now)
 }
@@ -355,6 +415,7 @@ func (g *State) visit(now time.Time) {
 	switch f.Kind {
 	case "property":
 		if f.Owner == nil {
+			g.PurchasePrice = f.Price * (100 - p.Discount) / 100
 			g.phase("buy", now, g.turnTime())
 			return
 		}
@@ -363,26 +424,41 @@ func (g *State) visit(now time.Time) {
 			if len(f.Multipliers) > 0 {
 				fee *= g.steps()
 			}
+			if p.Shield > 0 {
+				fee -= min(fee, p.Shield)
+				p.Shield = 0
+				if fee == 0 {
+					break
+				}
+			}
 			g.invoice(Payment{Index: f.Index, Owner: *f.Owner, Name: f.Name, Fee: fee}, now)
 			return
 		}
 	case "police":
 		g.jail()
 	case "start":
+		if g.ModeID == "retro" {
+			break
+		}
 		p.Balance += 1000
 		g.log(i, "останавливается на старте · +1,000k")
 	case "tax":
 		g.chargeBank(f.Tax, "tax", f.Name, now)
 		return
 	case "jackpot":
-		g.log(i, "забирает джекпот · +%dk", g.Jackpot)
-		p.Balance += g.Jackpot
-		g.Jackpot = 0
+		g.phase("jackpot", now, g.turnTime())
+		return
+	case "bonus":
+		p.Balance += f.Tax
+		g.log(i, "получает бонус %dk", f.Tax)
+	case "fine":
+		g.chargeBank(f.Tax, "fine", f.Name, now)
+		return
 	case "chance":
 		g.drawChance(now)
 		return
 	case "wormhole":
-		g.openPortal(now)
+		g.phase("portalOffer", now, g.turnTime())
 		return
 	case "roulette":
 		g.phase("roulette", now, g.turnTime())
@@ -408,8 +484,14 @@ func (g *State) Expire(now time.Time) bool {
 		g.land(now)
 	case "chance":
 		g.resolveChance(now)
+	case "speedChoice":
+		if g.Speed == "bus" {
+			g.choose(g.Portal[0], now)
+		} else {
+			g.choose(0, now)
+		}
 	case "wheelResult":
-		g.finish(now)
+		g.endWheel(now)
 	case "auction":
 		g.bid(false, now)
 	case "trade":
@@ -443,6 +525,8 @@ func (g *State) Eliminate(i int, status string, now time.Time) {
 		g.log(i, "сдаётся и выбывает из игры")
 	case "timeout":
 		g.log(i, "выбывает из игры: время хода истекло")
+	case "shot":
+		g.log(i, "выбывает в рулетке")
 	default:
 		g.log(i, "выбывает из игры: банкротство")
 	}

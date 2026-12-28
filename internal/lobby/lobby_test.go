@@ -369,7 +369,7 @@ func TestLobbyToGame(t *testing.T) {
 		return -1
 	}
 	to := 1
-	proposal := command{ID: "772c3d76-5eb4-4898-9d82-fdaee31ad847", Version: 1, Action: game.Action{Type: "propose", To: &to, Give: game.Side{Cash: 450}}}
+	proposal := command{ID: "772c3d76-5eb4-4898-9d82-fdaee31ad847", Version: 1, Action: game.Action{Type: "propose", To: &to, Give: game.Side{Cash: 450}, Receive: game.Side{Cash: 225}}}
 	var offered view
 	if err = json.Unmarshal(call(seatUser(0), "POST", path+"/commands", proposal, 200), &offered); err != nil || offered.Deal == nil {
 		t.Fatal("missing offer", err)
@@ -390,10 +390,10 @@ func TestLobbyToGame(t *testing.T) {
 	if err = json.Unmarshal(call(1, "GET", path+"/replay", nil, 200), &frames); err != nil || len(frames) != 6 || frames[0].Action != "start" || frames[5].Action != "surrender" {
 		t.Fatal("ranked replay", err)
 	}
-	if frames[1].Self != -1 || frames[1].Deal == nil || frames[1].Deal.Give.Cash != 450 || frames[2].Deal != nil || frames[2].Players[1].Balance != 15450 {
+	if frames[1].Self != -1 || frames[1].Deal == nil || frames[1].Deal.Give.Cash != 450 || frames[2].Deal != nil || frames[2].Players[1].Balance != 15225 {
 		t.Fatal("incorrect replay terms or transfer")
 	}
-	if err = json.Unmarshal(call(0, "GET", "profiles/"+names[0], nil, 200), &rated); err != nil || rated.Rating != 1215 {
+	if err = json.Unmarshal(call(0, "GET", "profiles/"+names[0], nil, 200), &rated); err != nil || rated.Rating != 1230 {
 		t.Fatal("wrong rating", err, rated)
 	}
 	var top []struct {
@@ -401,7 +401,7 @@ func TestLobbyToGame(t *testing.T) {
 		Rating, Wins, Matches int
 	}
 	if err = json.Unmarshal(call(-1, "GET", "leaderboard", nil, 200), &top); err != nil ||
-		len(top) < 4 || top[3].Rating != 1195 || top[0].Nick != names[0] || top[0].Rating != 1215 || top[0].Wins != 1 || top[0].Matches != 1 {
+		len(top) < 4 || top[3].Rating != 1190 || top[0].Nick != names[0] || top[0].Rating != 1230 || top[0].Wins != 1 || top[0].Matches != 1 {
 		t.Fatal("ranked leaderboard", err, top)
 	}
 	call(-1, "GET", "leaderboard?by=invalid", nil, 400)

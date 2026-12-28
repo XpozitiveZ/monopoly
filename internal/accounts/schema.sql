@@ -114,4 +114,5 @@ CREATE INDEX IF NOT EXISTS dm_inbox ON direct_messages(recipient,sender,id DESC)
 CREATE INDEX IF NOT EXISTS dm_unread ON direct_messages(recipient,sender,id DESC) WHERE read_at IS NULL;
 CREATE INDEX IF NOT EXISTS dm_outbox ON direct_messages(sender,recipient,id DESC);
 ALTER TABLE accounts ADD COLUMN IF NOT EXISTS rating integer NOT NULL DEFAULT 1200;
+UPDATE accounts SET rating=LEAST(5000,GREATEST(0,rating)) WHERE rating NOT BETWEEN 0 AND 5000;
 ALTER TABLE match_results ADD COLUMN IF NOT EXISTS rating_delta integer NOT NULL DEFAULT 0;

@@ -26,8 +26,8 @@ type Action struct {
 	Give    Side   `json:"give"`
 	Receive Side   `json:"receive"`
 	TradeID string `json:"tradeId"`
-	Stake   int    `json:"stake,omitempty"`
-	Color   string `json:"color,omitempty"`
+	Bullets int    `json:"bullets,omitempty"`
+	Faces   []int  `json:"faces,omitempty"`
 }
 
 func (g *State) count(f Field) (owned, total, minLevel, maxLevel int) {
@@ -39,7 +39,7 @@ func (g *State) count(f Field) (owned, total, minLevel, maxLevel int) {
 		total++
 		minLevel = min(minLevel, x.Level)
 		maxLevel = max(maxLevel, x.Level)
-		if x.Owner != nil && f.Owner != nil && *x.Owner == *f.Owner && !x.Mortgaged {
+		if x.Owner != nil && f.Owner != nil && *x.Owner == *f.Owner && (!x.Mortgaged || len(f.Fleet) > 0 && g.ModeID != "retro") {
 			owned++
 		}
 	}
@@ -68,7 +68,7 @@ func (g *State) capital(i int) int {
 	v := g.Players[i].Balance
 	for _, f := range g.Fields {
 		if f.Owner != nil && *f.Owner == i && !f.Mortgaged {
-			v += f.Mortgage + f.Level*f.Cost/2
+			v += f.Mortgage + f.Level*f.Cost
 		}
 	}
 	return v
@@ -88,7 +88,9 @@ func (g *State) Options(i int, f Field) []string {
 	}
 	var opts []string
 	if g.Phase == "roll" {
-		if !f.Mortgaged && len(f.Rent) > 0 && count == size && f.Level == lowest && f.Level < 5 && balance >= f.Cost {
+		canBuild := !g.Built[f.Group] || (g.ModeID == "disposition" && !g.Players[i].Sold)
+		even := g.fast() || f.Level == lowest
+		if canBuild && even && !f.Mortgaged && len(f.Rent) > 0 && count == size && f.Level < 5 && balance >= f.Cost {
 			opts = append(opts, "build")
 		}
 		if f.Mortgaged && balance >= f.Redeem {
@@ -131,8 +133,12 @@ func (g *State) Allowed(i int) []string {
 			out = append(out, "payRent")
 		}
 	case "buy":
-		out = append(out, "auction")
-		if p.Balance >= g.Fields[p.Position].Price {
+		if g.ModeID == "retro" {
+			out = append(out, "declineBuy")
+		} else {
+			out = append(out, "auction")
+		}
+		if p.Balance >= g.PurchasePrice {
 			out = append(out, "buy")
 		}
 	case "auction":
@@ -144,13 +150,17 @@ func (g *State) Allowed(i int) []string {
 		out = append(out, "accept", "decline")
 	case "chance":
 		out = append(out, "dismissChance")
+	case "portalOffer":
+		out = append(out, "openPortal", "skipCorner")
 	case "portal", "speedChoice":
-		out = append(out, "jump", "skipCorner")
-	case "roulette":
-		out = append(out, "skipCorner")
-		if p.Balance >= StakeStep {
-			out = append(out, "spin")
+		out = append(out, "jump")
+		if g.Phase == "portal" && len(g.Portal) < 39 && p.Balance >= 500 {
+			out = append(out, "addDirection")
 		}
+	case "roulette":
+		out = append(out, "spin", "skipCorner")
+	case "jackpot":
+		out = append(out, "jackpot")
 	case "wheelResult":
 		out = append(out, "dismissWheel")
 	}
@@ -208,7 +218,7 @@ func (g *State) validSide(i int, side Side) bool {
 		}
 		seen[k] = true
 		f := g.Fields[k]
-		if f.Owner == nil || *f.Owner != i || f.Mortgaged {
+		if f.Owner == nil || *f.Owner != i || (f.Mortgaged && g.ModeID == "retro") {
 			return false
 		}
 		if _, _, _, highest := g.count(f); f.Level > 0 || (!g.freeBuild() && highest > 0) {
@@ -230,9 +240,9 @@ func (g *State) Apply(i int, a Action, now time.Time) error {
 	switch a.Type {
 	case "roll":
 		g.Dice = []int{g.random(6) + 1, g.random(6) + 1}
-		if g.ModeID == "speeddie" && p.Jail == 0 {
+		if g.fast() && g.Round >= 7 && p.Jail == 0 {
 			g.Dice = append(g.Dice, g.random(6)+1)
-			g.log(i, "выбрасывает %d:%d:%d", g.Dice[0], g.Dice[1], g.Dice[2])
+			g.log(i, "выбрасывает %d:%d:%s", g.Dice[0], g.Dice[1], []string{"", "1", "2", "3", "Автобус", "Автобус", "Экспресс"}[g.Dice[2]])
 		} else {
 			g.log(i, "выбрасывает %d:%d", g.Dice[0], g.Dice[1])
 		}
@@ -245,23 +255,34 @@ func (g *State) Apply(i int, a Action, now time.Time) error {
 		g.log(i, "выходит из тюрьмы · −500k")
 	case "dismissChance":
 		g.resolveChance(now)
+	case "openPortal":
+		for range 3 {
+			g.addDirection()
+		}
+		g.Phase = "portal"
+	case "addDirection":
+		p.Balance -= 500
+		g.addDirection()
+		g.log(i, "открывает направление за 500k")
+	case "jackpot":
+		return g.jackpot(a, now)
 	case "jump":
 		if !slices.Contains(g.Portal, a.Index) {
 			return ErrAction
 		}
-		g.Portal = nil
-		p.Position = a.Index
-		g.log(i, "выбирает переход на %s", g.Fields[a.Index].Name)
-		g.visit(now)
+		g.choose(a.Index, now)
 	case "skipCorner":
 		g.log(i, "отказывается от действия на угловом поле")
 		g.finish(now)
 	case "spin":
 		return g.spin(a, now)
 	case "dismissWheel":
+		g.endWheel(now)
+	case "declineBuy":
 		g.finish(now)
 	case "buy":
-		g.purchase(i, p.Position, g.Fields[p.Position].Price)
+		g.purchase(i, p.Position, g.PurchasePrice)
+		p.Discount = 0
 		g.finish(now)
 	case "payRent", "payDebt":
 		g.settle(now)
@@ -283,15 +304,20 @@ func (g *State) Apply(i int, a Action, now time.Time) error {
 		before := p.Balance
 		switch a.Type {
 		case "build":
+			if g.Built == nil {
+				g.Built = map[string]bool{}
+			}
+			g.Built[f.Group] = true
 			f.Level++
 			p.Balance -= f.Cost
 		case "sell":
 			f.Level--
-			p.Balance += f.Cost / 2
+			p.Balance += f.Cost
+			p.Sold = true
 		case "mortgage":
 			f.Mortgaged = true
 			f.MortgageRound = g.Round
-			f.MortgageTurns = MortgageTerm
+			f.MortgageTurns = g.MortgageLimit()
 			p.Balance += f.Mortgage
 		case "redeem":
 			f.clearMortgage()
@@ -306,7 +332,7 @@ func (g *State) Apply(i int, a Action, now time.Time) error {
 		g.log(i, "%s · %s · %+dk", label, f.Name, p.Balance-before)
 	case "propose":
 		if a.To == nil || *a.To == i || !g.Active(*a.To) || !g.validSide(i, a.Give) || !g.validSide(*a.To, a.Receive) ||
-			a.Give.Cash+a.Receive.Cash+len(a.Give.Fields)+len(a.Receive.Fields) == 0 {
+			!g.fair(a.Give, a.Receive) {
 			return ErrAction
 		}
 		if a.Give.Fields == nil {
@@ -328,7 +354,7 @@ func (g *State) Apply(i int, a Action, now time.Time) error {
 			return ErrAction
 		}
 		if a.Type == "accept" {
-			if !g.validSide(d.From, d.Give) || !g.validSide(d.To, d.Receive) {
+			if !g.validSide(d.From, d.Give) || !g.validSide(d.To, d.Receive) || !g.fair(d.Give, d.Receive) {
 				return ErrAction
 			}
 			delta := d.Give.Cash - d.Receive.Cash
@@ -350,4 +376,20 @@ func (g *State) Apply(i int, a Action, now time.Time) error {
 		g.phase("roll", now, g.TradeRemaining)
 	}
 	return nil
+}
+func (g *State) fair(a, b Side) bool {
+	total := func(s Side) int {
+		v := s.Cash
+		for _, k := range s.Fields {
+			f := g.Fields[k]
+			if f.Mortgaged {
+				v += f.Mortgage
+			} else {
+				v += f.Price
+			}
+		}
+		return v
+	}
+	x, y := total(a), total(b)
+	return min(x, y) > 0 && max(x, y)-min(x, y) <= max(x, y)/2
 }

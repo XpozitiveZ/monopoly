@@ -17,6 +17,9 @@ func (f *Field) release() {
 // Count completed turns of the owner, not individual rolls. The turn in
 // which the property was mortgaged is not one of the redemption turns.
 func (g *State) ageMortgages() {
+	if g.MortgageLimit() == 0 {
+		return
+	}
 	for k := range g.Fields {
 		f := &g.Fields[k]
 		if !f.Mortgaged || f.Owner == nil || *f.Owner != g.Turn || f.MortgageRound == g.Round {
@@ -24,7 +27,7 @@ func (g *State) ageMortgages() {
 		}
 		// Mortgages from snapshots before this rule have no counter yet.
 		if f.MortgageTurns == 0 {
-			f.MortgageTurns = MortgageTerm
+			f.MortgageTurns = g.MortgageLimit()
 		}
 		f.MortgageTurns--
 		if f.MortgageTurns == 0 {

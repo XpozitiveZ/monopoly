@@ -44,6 +44,9 @@ func (s Settings) validate() error {
 	if _, ok := modes[s.ModeID]; !ok || s.ModeID == "competitive" {
 		return bad
 	}
+	if s.ModeID == "retro" && (s.Teams || s.Corner != 0) {
+		return bad
+	}
 	if s.ModeID == "disposition" && s.Players != 3 {
 		return problem{400, "В «Раскладе» участвуют три игрока."}
 	}
@@ -94,7 +97,7 @@ var modes = map[string]struct {
 	title   string
 	submode int
 }{
-	"regular": {"Обычная игра", 0}, "competitive": {"Соревновательный", 1},
+	"retro": {"Ретро", 4}, "regular": {"Обычная игра", 0}, "competitive": {"Соревновательный", 1},
 	"speeddie": {"Быстрая игра", 2}, "rearrange-v3": {"Перестановка", 2},
 	"disposition": {"Расклад", 5}, "timed": {"На время", 6},
 }

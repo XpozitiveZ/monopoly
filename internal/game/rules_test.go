@@ -30,14 +30,21 @@ func TestEvenBuildingAndSelling(t *testing.T) {
 			t.Fatalf("allowed %+v", a)
 		}
 	}
+	if g.Apply(0, Action{Type: "build", Index: 3}, g.Started) == nil {
+		t.Fatal("second build in group")
+	}
+	g.finish(g.Started)
+	g.finish(g.Started)
 	act(t, g, 0, Action{Type: "build", Index: 3})
+	g.finish(g.Started)
+	g.finish(g.Started)
 	act(t, g, 0, Action{Type: "build", Index: 3})
 	if g.Apply(0, Action{Type: "sell", Index: 1}, g.Started) == nil {
 		t.Fatal("sold below group minimum")
 	}
 	act(t, g, 0, Action{Type: "sell", Index: 3})
-	if g.Players[0].Balance != 13750 {
-		t.Fatal("sale must refund half cost")
+	if g.Players[0].Balance != 14000 {
+		t.Fatal("sale must refund full cost")
 	}
 }
 
@@ -73,7 +80,7 @@ func TestBankruptcyConfirmation(t *testing.T) {
 		g.Fields[1].Level = 2
 		g.Fields[3].Owner = ptr(0)
 		g.Fields[3].Mortgaged = true
-		available := 320 + g.Fields[1].Mortgage + g.Fields[1].Cost
+		available := 320 + g.Fields[1].Mortgage + 2*g.Fields[1].Cost
 		g.invoice(Payment{Owner: 1, Name: "Novotel", Fee: 14000}, g.Started)
 		g = restore(t, g)
 		if g.Phase != "bankruptcy" || !g.Active(0) || g.Players[0].Position != 37 || g.Payment.Available != available || g.Players[1].Balance != 15000 || g.Deadline.Sub(g.Started) != DefaultTurnSeconds*time.Second {
@@ -157,7 +164,7 @@ func TestTradeCancellation(t *testing.T) {
 	g := table(3, false, true)
 	before := *g.Deadline
 	now := g.Started.Add(time.Second * 12)
-	propose := Action{Type: "propose", To: ptr(1), Give: Side{Cash: 300}}
+	propose := Action{Type: "propose", To: ptr(1), Give: Side{Cash: 300}, Receive: Side{Cash: 200}}
 	if err := g.Apply(0, propose, now); err != nil {
 		t.Fatal(err)
 	}
@@ -218,14 +225,15 @@ func TestPortalAndRoulette(t *testing.T) {
 	g.draw = func(int) int { return 0 }
 	g.Players[0].Position = 20
 	g.visit(g.Started)
+	act(t, g, 0, Action{Type: "openPortal"})
 	g = restore(t, g)
 	if len(g.Portal) != 3 || len(slices.Compact(slices.Sorted(slices.Values(g.Portal)))) != 3 {
 		t.Fatal("invalid options")
 	}
-	if g.Apply(0, Action{Type: "jump", Index: 0}, g.Started) == nil {
+	if g.Apply(0, Action{Type: "jump", Index: 20}, g.Started) == nil {
 		t.Fatal("jump to unoffered field")
 	}
-	act(t, g, 0, Action{Type: "jump", Index: g.Portal[0]})
+	act(t, g, 0, Action{Type: "jump", Index: g.Portal[1]})
 	if g.Phase != "buy" || g.Portal != nil || g.Players[0].Balance != 15000 {
 		t.Fatal("portal paid start or skipped purchase")
 	}
@@ -235,21 +243,21 @@ func TestPortalAndRoulette(t *testing.T) {
 		g.visit(g.Started)
 		g.draw = func(int) int { return number }
 		for _, stake := range []int{-100, 0, 101, 1100} {
-			if g.Apply(0, Action{Type: "spin", Color: "red", Stake: stake}, g.Started) == nil {
+			if g.Apply(0, Action{Type: "spin", Bullets: stake}, g.Started) == nil {
 				t.Fatal(stake)
 			}
 		}
-		act(t, g, 0, Action{Type: "spin", Color: "red", Stake: 500})
+		act(t, g, 0, Action{Type: "spin", Bullets: 1})
 		g = restore(t, g)
-		if g.Wheel.Number != number {
+		if g.Wheel.Number != number+1 {
 			t.Fatal("result not persisted")
 		}
 		g.Expire(*g.Deadline)
-		expected := 14500
-		if number == 1 {
-			expected = 15500
+		expected := 16000
+		if number == 0 {
+			expected = 0
 		}
-		if g.Players[0].Balance != expected || g.Turn != 1 {
+		if g.Players[0].Balance != expected {
 			t.Fatal("wrong payout")
 		}
 	}
@@ -267,7 +275,7 @@ func TestAllies(t *testing.T) {
 	if g.Payment != nil || g.Turn != 1 {
 		t.Fatal("charged allied player")
 	}
-	act(t, g, 1, Action{Type: "propose", To: ptr(0), Give: Side{Fields: []int{3}}})
+	act(t, g, 1, Action{Type: "propose", To: ptr(0), Give: Side{Fields: []int{3}}, Receive: Side{Cash: 600}})
 	act(t, g, 0, Action{Type: "accept", TradeID: g.Deal.ID})
 	if g.Rate(g.Fields[1]) != 40 {
 		t.Fatal("allied transfer did not complete group")
@@ -283,6 +291,8 @@ func TestModeSnapshots(t *testing.T) {
 			counts[*f.Owner]++
 		}
 	}
+	slices.Sort(counts[:])
+	slices.Reverse(counts[:])
 	if counts != [3]int{10, 9, 9} {
 		t.Fatal(counts)
 	}
@@ -305,11 +315,12 @@ func TestModeSnapshots(t *testing.T) {
 	act(t, g, 0, Action{Type: "redeem", Index: 1})
 	act(t, g, 0, Action{Type: "build", Index: 1})
 	g = table(2, false, true)
+	g.Round = 7
 	g.Configure("speeddie", "Быстрая игра", 0)
 	g.draw = func(int) int { return 2 }
 	act(t, g, 0, Action{Type: "roll"})
 	g.Expire(*g.Deadline)
-	if g.Phase != "speedChoice" || len(g.Portal) != 28 {
+	if g.Phase != "speedChoice" || len(g.Portal) != 40 {
 		t.Fatal(g.Phase, len(g.Portal))
 	}
 	act(t, g, 0, Action{Type: "jump", Index: 39})

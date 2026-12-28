@@ -155,11 +155,12 @@ func (b *demoBot) decide(g *game.State) (int, game.Action) {
 		if p.Balance < 100 || b.random.IntN(4) == 0 {
 			return choose("skipCorner")
 		}
-		return i, game.Action{Type: "spin", Color: []string{"black", "red"}[b.random.IntN(2)], Stake: min(500, p.Balance/100*100)}
+		return i, game.Action{Type: "spin", Bullets: 1}
+	case "portalOffer":
+		return choose("openPortal")
+	case "jackpot":
+		return i, game.Action{Type: "jackpot", Faces: []int{1, 2}}
 	case "portal", "speedChoice":
-		if b.random.IntN(5) == 0 {
-			return choose("skipCorner")
-		}
 		return i, game.Action{Type: "jump", Index: g.Portal[b.random.IntN(len(g.Portal))]}
 	}
 	return choose("automatic")

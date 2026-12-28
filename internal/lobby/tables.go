@@ -74,8 +74,6 @@ type view struct {
 	Options      []fieldOptions `json:"fieldActions"`
 	MortgageTerm int            `json:"mortgageTerm"`
 	AuctionStep  int            `json:"auctionStep"`
-	StakeStep    int            `json:"stakeStep"`
-	MaxStake     int            `json:"maxStake"`
 }
 
 // Always project private data into a fresh client-specific snapshot.
@@ -84,8 +82,7 @@ func project(g *game.State, i int) view {
 	v := view{
 		State: *g, Self: i, ServerTime: now, Elapsed: int(now.Sub(g.Started).Seconds()),
 		Allowed: g.Allowed(i), Options: []fieldOptions{},
-		MortgageTerm: game.MortgageTerm, AuctionStep: game.AuctionStep,
-		StakeStep: game.StakeStep, MaxStake: game.MaxStake,
+		MortgageTerm: g.MortgageLimit(), AuctionStep: game.AuctionStep,
 	}
 	if i >= 0 {
 		v.AccountID = g.Players[i].ID
