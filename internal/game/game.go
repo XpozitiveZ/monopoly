@@ -97,7 +97,7 @@ type State struct {
 	Title         string          `json:"title"`
 	EndsAt        *time.Time      `json:"endsAt"`
 	WinningTeams  []int           `json:"winningTeams,omitempty"`
-	draw          func(int) int   // Deterministic tests only; never serialized.
+	draw          func(int) int   // Local simulations and tests only; never serialized.
 	Room          string          `json:"roomId"`
 	Version       int64           `json:"version"`
 	Players       []Player        `json:"players"`
@@ -125,6 +125,7 @@ type State struct {
 	Messages       []Message     `json:"messages"`
 	Winner         *int          `json:"winner"`
 	Ended          *time.Time    `json:"ended,omitempty"`
+	simulation     bool
 }
 
 const DefaultTurnSeconds = 75
@@ -192,6 +193,9 @@ func (g *State) Actor() int {
 	return g.Turn
 }
 func (g *State) log(i int, s string, args ...any) {
+	if g.simulation {
+		return
+	}
 	g.Append(Message{Player: &i, Channel: "all", Text: fmt.Sprintf(s, args...)})
 }
 func (g *State) Append(m Message) {

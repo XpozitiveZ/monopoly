@@ -32,7 +32,8 @@ type Action struct {
 
 func (g *State) count(f Field) (owned, total, minLevel, maxLevel int) {
 	minLevel = 5
-	for _, x := range g.Fields {
+	for k := range g.Fields {
+		x := &g.Fields[k]
 		if x.Group != f.Group {
 			continue
 		}
@@ -240,7 +241,7 @@ func (g *State) Apply(i int, a Action, now time.Time) error {
 	switch a.Type {
 	case "roll":
 		g.Dice = []int{g.random(6) + 1, g.random(6) + 1}
-		if g.fast() && g.Round >= 7 && p.Jail == 0 {
+		if g.RollSize() == 3 {
 			g.Dice = append(g.Dice, g.random(6)+1)
 			g.log(i, "выбрасывает %d:%d:%s", g.Dice[0], g.Dice[1], []string{"", "1", "2", "3", "Автобус", "Автобус", "Экспресс"}[g.Dice[2]])
 		} else {
@@ -345,7 +346,11 @@ func (g *State) Apply(i int, a Action, now time.Time) error {
 		if g.Deadline != nil {
 			g.TradeRemaining = g.Deadline.Sub(now)
 		}
-		g.Deal = &Trade{rand.Text(), i, *a.To, a.Give, a.Receive}
+		id := "simulation"
+		if !g.simulation {
+			id = rand.Text()
+		}
+		g.Deal = &Trade{id, i, *a.To, a.Give, a.Receive}
 		g.phase("trade", now, 30*time.Second)
 		g.log(i, "предлагает договор игроку %s", g.Players[*a.To].Name)
 	case "accept", "decline", "cancelTrade":
