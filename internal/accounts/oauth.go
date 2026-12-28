@@ -179,7 +179,7 @@ func (a *API) callback(w http.ResponseWriter, r *http.Request) {
 	if !validNick(profile.Nick) {
 		profile.Nick = ""
 	}
-	avatar := importAvatar(ctx, profile.Picture)
+	avatar := p.importAvatar(ctx, profile.Picture)
 	pending := rand.Text()
 	_, err = a.db.ExecContext(ctx, `INSERT INTO oauth_signups(digest,provider,subject,nick,email,avatar) VALUES($1,$2,$3,$4,$5,$6)`, digest(pending), p.name, profile.Subject, profile.Nick, profile.Email, avatar)
 	if err != nil {
@@ -332,7 +332,7 @@ func (a *API) unlink(w http.ResponseWriter, r *http.Request, uid int64) error {
 }
 
 // Never fetch arbitrary profile URLs or follow redirects to unrelated hosts.
-func importAvatar(ctx context.Context, raw string) []byte {
+func (p *provider) importAvatar(ctx context.Context, raw string) []byte {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" {
 		return nil
@@ -351,7 +351,7 @@ func importAvatar(ctx context.Context, raw string) []byte {
 	if err != nil {
 		return nil
 	}
-	resp, err := providerClient.Do(req)
+	resp, err := p.client.Do(req)
 	if err != nil {
 		return nil
 	}

@@ -18,13 +18,24 @@ import (
 type selection struct{ Nick, Avatar, Email bool }
 type identity struct{ Subject, Nick, Email, Picture string }
 type provider struct {
+	client   *http.Client
 	name     string
 	config   oauth2.Config
 	verifier *oidc.IDTokenVerifier
 	info     string
 }
 
-func (a *API) ConfigureOAuth(origin string) {
+func (a *API) ConfigureOAuth(origin string) error {
+	var egress http.RoundTripper
+	if raw := strings.TrimSpace(os.Getenv("OAUTH_EGRESS_PROXY")); raw != "" {
+		proxy, err := url.Parse(raw)
+		if err != nil || proxy.Hostname() == "" || (proxy.Scheme != "http" && proxy.Scheme != "https") {
+			return errors.New("OAUTH_EGRESS_PROXY must be an HTTP(S) proxy URL")
+		}
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.Proxy = http.ProxyURL(proxy)
+		egress = transport
+	}
 	a.origin = strings.TrimRight(origin, "/")
 	base := strings.TrimRight(os.Getenv("OAUTH_PUBLIC_ORIGIN"), "/")
 	if base == "" {
@@ -38,6 +49,10 @@ func (a *API) ConfigureOAuth(origin string) {
 			continue
 		}
 		p := &provider{name: name, config: oauth2.Config{ClientID: id, ClientSecret: secret, RedirectURL: base + "/api/v1/auth/oauth/" + name + "/callback"}}
+		p.client = &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		if name == "discord" || name == "telegram" {
+			p.client.Transport = egress
+		}
 		ep := &p.config.Endpoint
 		ep.AuthStyle = oauth2.AuthStyleInHeader
 		var issuer, keys string
@@ -62,7 +77,7 @@ func (a *API) ConfigureOAuth(origin string) {
 			p.info = "https://id.vk.ru/oauth2/user_info"
 		}
 		if issuer != "" {
-			keyset := oidc.NewRemoteKeySet(oidc.ClientContext(context.Background(), &http.Client{Timeout: 6 * time.Second}), keys)
+			keyset := oidc.NewRemoteKeySet(oidc.ClientContext(context.Background(), &http.Client{Transport: p.client.Transport, Timeout: 6 * time.Second}), keys)
 			verify := &oidc.Config{ClientID: id}
 			if name == "telegram" {
 				verify.SupportedSigningAlgs = []string{oidc.RS256, oidc.ES256}
@@ -71,6 +86,7 @@ func (a *API) ConfigureOAuth(origin string) {
 		}
 		a.providers[name] = p
 	}
+	return nil
 }
 
 func scopes(name string, s selection) []string {
@@ -121,10 +137,8 @@ func (p *provider) authorize(state, verifier string, s selection) string {
 	return cfg.AuthCodeURL(state, opts...)
 }
 
-var providerClient = &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-
-func readProvider(req *http.Request, dst any) error {
-	resp, err := providerClient.Do(req)
+func (p *provider) readProvider(req *http.Request, dst any) error {
+	resp, err := p.client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -147,7 +161,7 @@ func (p *provider) exchange(ctx context.Context, q url.Values, verifier string, 
 			UserID json.Number `json:"user_id"`
 			State  string
 		}
-		if err := postProvider(ctx, p.config.Endpoint.TokenURL+"?"+params.Encode(), "code", q.Get("code"), &token); err != nil {
+		if err := p.postProvider(ctx, p.config.Endpoint.TokenURL+"?"+params.Encode(), "code", q.Get("code"), &token); err != nil {
 			return result, err
 		}
 		if token.State != q.Get("state") || token.Access == "" || token.UserID == "" {
@@ -162,7 +176,7 @@ func (p *provider) exchange(ctx context.Context, q url.Values, verifier string, 
 					Email, Avatar string
 				}
 			}
-			if err := postProvider(ctx, p.info+"?client_id="+url.QueryEscape(p.config.ClientID), "access_token", token.Access, &profile); err != nil {
+			if err := p.postProvider(ctx, p.info+"?client_id="+url.QueryEscape(p.config.ClientID), "access_token", token.Access, &profile); err != nil {
 				return result, err
 			}
 			if profile.User.ID != token.UserID {
@@ -171,7 +185,7 @@ func (p *provider) exchange(ctx context.Context, q url.Values, verifier string, 
 			result.Nick, result.Email, result.Picture = profile.User.First, profile.User.Email, profile.User.Avatar
 		}
 	} else {
-		token, err := p.config.Exchange(context.WithValue(ctx, oauth2.HTTPClient, providerClient), q.Get("code"), oauth2.VerifierOption(verifier))
+		token, err := p.config.Exchange(context.WithValue(ctx, oauth2.HTTPClient, p.client), q.Get("code"), oauth2.VerifierOption(verifier))
 		if err != nil {
 			return result, err
 		}
@@ -210,7 +224,7 @@ func (p *provider) exchange(ctx context.Context, q url.Values, verifier string, 
 					ID, Username, Avatar, Email string
 					Verified                    bool
 				}
-				if err = readProvider(req, &u); err != nil {
+				if err = p.readProvider(req, &u); err != nil {
 					return result, err
 				}
 				result.Subject, result.Nick = u.ID, u.Username
@@ -228,7 +242,7 @@ func (p *provider) exchange(ctx context.Context, q url.Values, verifier string, 
 					Avatar    string `json:"default_avatar_id"`
 					Empty     bool   `json:"is_avatar_empty"`
 				}
-				if err = readProvider(req, &u); err != nil {
+				if err = p.readProvider(req, &u); err != nil {
 					return result, err
 				}
 				result.Subject, result.Nick, result.Email = u.ID, u.Login, u.Email
@@ -254,11 +268,11 @@ func (p *provider) exchange(ctx context.Context, q url.Values, verifier string, 
 	return result, nil
 }
 
-func postProvider(ctx context.Context, endpoint, key, value string, dst any) error {
+func (p *provider) postProvider(ctx context.Context, endpoint, key, value string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, strings.NewReader(url.Values{key: {value}}.Encode()))
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	return readProvider(req, dst)
+	return p.readProvider(req, dst)
 }

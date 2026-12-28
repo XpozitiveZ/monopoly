@@ -116,7 +116,9 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		api.ConfigureOAuth(cfg.Origin)
+		if err := api.ConfigureOAuth(cfg.Origin); err != nil {
+			log.Fatal(err)
+		}
 		go api.PurgeOAuth(ctx)
 		rooms, err := lobby.New(ctx, db, api.SessionID)
 		if err != nil {

@@ -220,3 +220,38 @@ func TestServiceAccount(t *testing.T) {
 		t.Fatal("identity missing")
 	}
 }
+
+func TestOAuthEgress(t *testing.T) {
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodConnect {
+			t.Errorf("expected CONNECT, got %s", r.Method)
+		}
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer proxy.Close()
+	t.Setenv("OAUTH_EGRESS_PROXY", proxy.URL)
+	for _, name := range []string{"DISCORD", "TELEGRAM", "GOOGLE", "VK", "YANDEX"} {
+		t.Setenv("OAUTH_"+name+"_CLIENT_ID", "id")
+		t.Setenv("OAUTH_"+name+"_CLIENT_SECRET", "secret")
+	}
+	a := new(API)
+	if err := a.ConfigureOAuth("https://game.example"); err != nil {
+		t.Fatal(err)
+	}
+	for name, p := range a.providers {
+		if name != "discord" && name != "telegram" {
+			if p.client.Transport != nil {
+				t.Errorf("unexpected proxy for %s", name)
+			}
+			continue
+		}
+		_, err := p.client.Get("https://oauth.invalid")
+		if err == nil || !strings.Contains(err.Error(), "Bad Gateway") {
+			t.Errorf("%s: expected proxy rejection, got %v", name, err)
+		}
+	}
+	t.Setenv("OAUTH_EGRESS_PROXY", "invalid")
+	if a.ConfigureOAuth("") == nil {
+		t.Fatal("invalid proxy accepted")
+	}
+}
