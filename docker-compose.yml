@@ -1,5 +1,5 @@
 # Stable project name keeps the existing PostgreSQL volume across folder renames.
-name: monopoly-backend
+name: monopoly
 
 services:
   egress:
@@ -52,6 +52,8 @@ services:
     depends_on:
       db: {condition: service_healthy}
     environment:
+      APIMIRA_API_KEY: ${APIMIRA_API_KEY:-}
+      APIMIRA_MODEL_IDS: ${APIMIRA_MODEL_IDS:-}
       DATABASE_URL: "host=db port=5432 dbname=monopoly user=monopoly sslmode=disable"
       PGPASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost}

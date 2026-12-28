@@ -11,6 +11,7 @@ monopoly/
 ├── nginx/              Конфигурация веб-сервера
 ├── static/             Дополнительные файлы по /static/
 ├── docker-compose.yml
+├── docker-compose.dev.yml  Локальный HTTP без сертификатов и прокси
 ├── .env.example        Шаблон настроек
 └── .env                Локальные настройки, не загружаются в Git
 ```
@@ -18,8 +19,8 @@ monopoly/
 Для локального запуска .env необязателен. Из корня проекта:
 
 ```powershell
-docker compose up -d --build
-docker compose ps -a
+docker compose -f docker-compose.dev.yml up -d --build
+docker compose -f docker-compose.dev.yml ps -a
 ```
 
 Открыть **http://localhost**. Для проверки вдвоём открыть второй
@@ -42,16 +43,17 @@ docker compose ps -a
 | frontend | Одноразовая сборка Vue с VITE_API_BASE=/api/v1 в том web; Exited (0) означает успех |
 | nginx | SPA, /api/, SSE, /health; файлы из [static/](static/) доступны по /static/ |
 
-Имя Compose-проекта закреплено как `monopoly-backend`: переименование корневой
-папки не меняет том PostgreSQL. Для второго независимого стенда используйте
-другое имя через `-p`, другие порты и соответствующий FRONTEND_ORIGIN.
+Dev запускается отдельным файлом, **не поверх** production. Проект `monopoly-dev`
+создаёт свои тома accounts и web, не изменяя данные проекта `monopoly-backend`.
+Локальный nginx слушает HTTP, порт опубликован только на 127.0.0.1:80.
+Используйте http://localhost, включая проверку http://localhost/health.
+В dev не передаются production-настройки OAuth, SMTP, HTTPS и прокси.
+При необходимости задайте DEV_DB_PORT и DEV_POSTGRES_PASSWORD до первого запуска.
+Для остановки без удаления данных: `docker compose -f docker-compose.dev.yml down`.
 
-После правок заново выполнить запуск со сборкой. Для остановки без удаления
-данных: `docker compose down`. Для смены адреса задавать **обе** переменные
-HTTP_PORT и FRONTEND_ORIGIN (например 18088 и http://localhost:18088).
-DB_PORT переопределяет только порт PostgreSQL на хосте. Compose читает
-переменные из окружения и локального .env.
-Значения по умолчанию предназначены только для локальной разработки.
+[План аналитики и ботов](./BOT_PLAN.md). APIMIRA_API_KEY (по умолчанию пусто)
+и APIMIRA_MODEL_IDS (список через запятую) передаются только API. Пока это
+подготовка конфигурации, не включающая запросы к моделям.
 
 ## Что и где хранится
 
@@ -141,7 +143,7 @@ seed и шаг. Флаг `-short` пропускает симуляцию.
 Локальный запуск из корня бэкенда (PowerShell, Go 1.27, Docker Desktop):
 
 ```powershell
-docker compose up -d --wait db
+docker compose -f docker-compose.dev.yml up -d --wait db
 Set-Location backend
 $env:DATABASE_URL = 'postgres://monopoly:local-development-only@127.0.0.1:15432/monopoly?sslmode=disable'
 $env:ADDR = '127.0.0.1:8080'
