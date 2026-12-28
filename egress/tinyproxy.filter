@@ -1,5 +1,8 @@
 telegram.org
 *.telegram.org
+*.cdn-telegram.org
+*.telesco.pe
+t.me
 discord.com
 *.discord.com
 *.discordapp.com
