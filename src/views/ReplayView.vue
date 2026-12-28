@@ -78,8 +78,10 @@ const caption = computed(() => {
     finished: 'Игра завершена',
     portal: 'Портал',
     roulette: 'Рулетка',
-    wheelResult: 'Результат рулетки',
-    speedChoice: 'Выбор компании',
+    wheelResult: f.wheel?.faces ? 'Результат джекпота' : 'Результат рулетки',
+    speedChoice: 'Выбор поля',
+    portalOffer: 'Открытие портала',
+    jackpot: 'Джекпот',
   }
   return (phases[f.phase] || 'Действие') + ' · ' + f.players[f.auction?.queue[0] ?? f.turn].name
 })
@@ -109,6 +111,8 @@ function animate(now) {
         'auction',
         'chance',
         'portal',
+        'portalOffer',
+        'jackpot',
         'roulette',
         'wheelResult',
         'speedChoice',

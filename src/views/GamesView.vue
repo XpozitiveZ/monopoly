@@ -25,16 +25,21 @@ const networkModes = {
   regular: 'Классические правила игры.',
   timed: 'Победа по суммарному капиталу после окончания времени.',
   speeddie:
-    'Третий кубик добавляет шаги. Трипл позволяет выбрать любую компанию. В тюрьме только два кубика.',
-  disposition: 'Игра на троих. Компании распределены на старте, можно строить без монополии.',
+    'С 7-го раунда — быстрый кубик: 1–3, автобус или экспресс. Трипл переносит на любое поле. Застройка неравномерная. Через 45 минут нет дохода за круг.',
+  disposition:
+    'Трое игроков, по 25 000k за вычетом стоимости компаний. Быстрый кубик с 7-го раунда. Строительство в монополиях без лимита до первой продажи, залог на 7 ходов.',
   'rearrange-v3': 'Компании перемешаны. Можно строить без монополии.',
+  retro:
+    'Поле с бонусами и штрафами, без аукционов и лимита залога. Через 45 минут нет выплат за круг, с 75-й минуты налог 2 000k, с 90-й — 4 000k.',
 }
 const gameModes = apiBase
   ? Object.entries(networkModes).map(([id, text]) => ({
       ...allModes.find((m) => m.id === id),
       description: [{ text }],
     }))
-  : allModes.filter((m) => m.id !== 'timed')
+  : allModes
+      .filter((m) => m.id !== 'timed')
+      .sort((a, b) => Number(a.id === 'retro') - Number(b.id === 'retro'))
 const selectedModeId = ref('regular')
 const dialogOpen = ref(false)
 const currentRoom = ref(null)
@@ -690,7 +695,10 @@ function modifierClass(flag) {
                         />
                       </div>
                     </div>
-                    <div class="form-row grid grid-of-2">
+                    <div
+                      v-if="roomForm.modeId !== 'retro' && currentRoom?.modeId !== 'retro'"
+                      class="form-row grid grid-of-2"
+                    >
                       <label for="room-corner-picker" class="grid-7">Угловое поле</label>
                       <div class="grid-5">
                         <RoomOptionPicker
@@ -1079,6 +1087,9 @@ function modifierClass(flag) {
 }
 [data-mode='rearrange-v3'] {
   --mode-color: #9274cf;
+}
+[data-mode='retro'] {
+  --mode-color: var(--color-gamesubmode-retro);
 }
 .GamesNewroom-modes-one:not(._selected) {
   box-shadow: inset 3px 0 var(--mode-color, transparent);

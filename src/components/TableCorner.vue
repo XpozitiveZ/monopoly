@@ -1,241 +1,338 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { money } from '@/mocks/table'
-
-const props = defineProps({ game: { type: Object, required: true } })
-const emit = defineEmits(['action'])
-const player = computed(() => props.game.players[props.game.turn])
+import { computed, ref, onUnmounted } from 'vue'
+const props = defineProps({ game: Object, progress: Number })
+const emit = defineEmits(['action', 'highlight'])
 const mine = computed(() => props.game.self === props.game.turn)
-const step = props.game.stakeStep ?? 100
-const stake = ref(step)
-const max = computed(() =>
-  Math.min(props.game.maxStake ?? 1000, Math.floor(player.value.balance / step) * step),
+const bullets = ref(1)
+const faces = ref([])
+const result = computed(() => props.game.wheel)
+const count = computed(() => result.value?.bullets || bullets.value)
+const selected = computed(() => result.value?.faces || faces.value)
+const jackpot = computed(() => props.game.phase === 'jackpot' || !!result.value?.faces)
+const elapsed = computed(() => {
+  if (!result.value) return 0
+  const duration = jackpot.value ? 3 : 4
+  return props.progress != null
+    ? props.progress * duration
+    : Math.max(0, duration - props.game.seconds)
+})
+const revealed = computed(() => elapsed.value >= (jackpot.value ? 1.45 : 2.7))
+const angle = computed(
+  () =>
+    (1440 - (result.value?.number ?? 0) * 60) * (1 - (1 - Math.min(elapsed.value / 1.65, 1)) ** 3),
 )
-const slots = [
-  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14,
-  31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
-]
-const angle = computed(() =>
-  props.game.wheel ? 1080 - (slots.indexOf(props.game.wheel.number) * 360) / 37 : 0,
-)
+const aim = computed(() => Math.min(1, Math.max(0, (elapsed.value - 1.6) / 0.72)))
+function toggle(n) {
+  faces.value = faces.value.includes(n) ? faces.value.filter((x) => x !== n) : [...faces.value, n]
+}
+function act(type, params = {}) {
+  if (mine.value) emit('action', { type, ...params })
+}
+onUnmounted(() => emit('highlight', null))
 </script>
-
 <template>
-  <section class="corner" :inert="game.offline || game.busy">
-    <template v-if="game.phase === 'portal'">
+  <section class="corner" :inert="game.offline || game.busy" @click.stop>
+    <template v-if="game.phase === 'portalOffer' || game.phase === 'portal'">
       <h3>Портал</h3>
-      <p>
-        {{
-          mine
-            ? 'Выберите компанию здесь или на поле. Бонуса за старт не будет.'
-            : player.name + ' выбирает направление.'
-        }}
-      </p>
-      <div class="destinations">
+      <template v-if="!game.portal">
+        <p>Три направления бесплатно. После открытия нужно выбрать одно.</p>
+        <div class="cards"><div v-for="i in 3" :key="i" class="back">?</div></div>
+        <div v-if="mine" class="row">
+          <button @click="act('skipCorner')">Отказаться</button
+          ><button class="primary" @click="act('openPortal')">Открыть</button>
+        </div>
+      </template>
+      <template v-else>
+        <p>
+          {{ mine ? 'Куда отправимся?' : game.players[game.turn].name + ' выбирает направление' }}
+        </p>
+        <div class="cards" @mouseleave="emit('highlight', null)">
+          <button
+            v-for="k in game.portal"
+            :key="k"
+            :disabled="!mine"
+            @mouseenter="emit('highlight', k)"
+            @mouseleave="emit('highlight', null)"
+            @focus="emit('highlight', k)"
+            @blur="emit('highlight', null)"
+            @click="act('jump', { fieldIndex: k })"
+          >
+            <img v-if="game.fields[k].logo" :src="'/board/' + game.fields[k].logo" alt="" />
+            <b v-else>№ {{ k }}</b
+            ><span>{{ game.fields[k].name }}</span>
+          </button>
+          <button
+            v-if="mine && game.portal.length < 39"
+            class="plus"
+            :disabled="!game.allowedActions.includes('addDirection')"
+            @click="act('addDirection')"
+          >
+            <b>＋</b>500k
+          </button>
+        </div>
+      </template>
+    </template>
+    <template v-else-if="jackpot">
+      <h3>Джекпот</h3>
+      <p>Один бросок. Каждая дополнительная грань уменьшает приз на 1 000k.</p>
+      <div class="row">
         <button
-          v-for="i in game.portal"
-          :key="i"
-          :disabled="!mine"
-          @click="emit('action', { type: 'jump', fieldIndex: i })"
+          v-for="n in 6"
+          :key="n"
+          class="die"
+          :class="{ primary: selected.includes(n) }"
+          :aria-pressed="selected.includes(n)"
+          :aria-label="'Грань ' + n"
+          :disabled="!!result || !mine"
+          @click="toggle(n)"
         >
-          <img :src="'/board/' + game.fields[i].logo" alt="" />
-          <strong>{{ game.fields[i].name }}</strong>
-          <small>{{
-            game.fields[i].owner == null
-              ? 'Покупка · ' + money(game.fields[i].price) + 'k'
-              : game.players[game.fields[i].owner].name
-          }}</small>
+          {{ String.fromCodePoint(9855 + n) }}
         </button>
       </div>
+      <div v-if="result" class="outcome" aria-live="polite">
+        <span :style="{ transform: 'rotate(' + (revealed ? 720 : elapsed * 500) + 'deg)' }">{{
+          String.fromCodePoint(
+            9855 + (revealed ? result.number : 1 + (Math.floor(elapsed * 13) % 6)),
+          )
+        }}</span>
+        {{ revealed ? (result.amount ? '+' + result.amount + 'k' : 'Мимо') : 'Бросок…' }}
+      </div>
+      <button
+        v-else-if="mine"
+        class="primary"
+        :disabled="!faces.length"
+        @click="act('jackpot', { faces })"
+      >
+        {{ faces.length ? 'Бросить · ' + (7 - faces.length) * 1000 + 'k' : 'Выберите грани' }}
+      </button>
     </template>
-    <div v-else class="roulette">
-      <div class="wheel">
-        <svg
-          viewBox="-80 -80 160 160"
-          aria-hidden="true"
-          :style="{ transform: 'rotate(' + angle + 'deg)' }"
+    <template v-else>
+      <h3>Рулетка</h3>
+      <p>Выстрел — выбывание. Осечка — выигрыш.</p>
+      <svg viewBox="0 0 300 128" role="img" :aria-label="'Рулетка: патронов ' + count + ' из 6'">
+        <defs>
+          <linearGradient id="steel" x2="0" y2="1">
+            <stop stop-color="#b7c8db" />
+            <stop offset=".45" stop-color="#647892" />
+            <stop offset="1" stop-color="#27354b" />
+          </linearGradient>
+          <radialGradient id="brass">
+            <stop stop-color="#ffe8a6" />
+            <stop offset=".55" stop-color="#c88a32" />
+            <stop offset=".85" stop-color="#ffe3a1" />
+            <stop offset="1" stop-color="#97551b" />
+          </radialGradient>
+        </defs>
+        <g
+          :transform="
+            'translate(' +
+            (103 + aim * 47) +
+            ' 55) translate(0 ' +
+            (result?.shot && elapsed >= 2.7 && elapsed < 2.9 ? -6 : 0) +
+            ')'
+          "
         >
-          <circle r="80" fill="#252c32" />
-          <g v-for="(n, k) in slots" :key="n" :transform="'rotate(' + (k * 360) / 37 + ')'">
+          <g :transform="'scale(' + (1 - aim * 0.98) + ' 1)'">
             <path
-              d="M-6.45 -76H6.45L4.1 -48H-4.1Z"
-              :fill="n === 0 ? '#37bc9d' : k % 2 ? '#da4553' : '#363d46'"
+              fill="#51332c"
+              stroke="#283549"
+              stroke-width="5"
+              d="M-31 6L5 16L-13 65Q-36 70 -53 56Z"
             />
-            <text y="-59" fill="white" text-anchor="middle" font-size="8">{{ n }}</text>
+            <path stroke="#647892" stroke-width="5" fill="none" d="M-4 12Q18 61 48 10" />
+
+            <path
+              fill="url(#steel)"
+              stroke="#243449"
+              stroke-width="3"
+              d="M-51 -31L-30 -20L31 -20L31 -28H144L151 -36H159V4H46L33 18H-40Z"
+            />
+            <rect x="45" y="-20" width="109" height="5" rx="2" fill="#25364e" />
           </g>
-          <circle r="45" fill="none" stroke="#f6bb43" stroke-width="2" />
-        </svg>
-        <strong>{{ game.wheel?.number ?? '?' }}</strong>
-      </div>
-      <div class="bet">
-        <h3>Рулетка</h3>
-        <template v-if="game.wheel">
-          <p>
-            Выпало {{ game.wheel.number }} ·
-            {{ { green: 'Зеро', red: 'Красное', black: 'Чёрное' }[game.wheel.color] }}
-          </p>
-          <strong class="amount" :class="{ loss: game.wheel.amount < 0 }"
-            >{{ game.wheel.amount > 0 ? '+' : '' }}{{ money(game.wheel.amount) }}k</strong
-          >
-        </template>
-        <p v-else-if="!mine">{{ player.name }} выбирает ставку.</p>
-        <p v-else-if="max < step">Для ставки нужно не менее {{ step }}k.</p>
-        <template v-else>
-          <p>Выигрыш 1:1. При нуле ставка сгорает.</p>
-          <label
-            >Ставка <strong>{{ money(stake) }}k</strong>
-            <input
-              v-model.number="stake"
-              type="range"
-              :min="step"
-              :max="max"
-              :step="step"
-              :disabled="max === step"
+          <g :transform="'rotate(' + angle + ')'">
+            <circle r="49" fill="url(#steel)" stroke="#26364a" stroke-width="3" />
+            <circle r="41" fill="#36485e" stroke="#a1b2c4" />
+            <circle r="7" fill="url(#steel)" />
+            <g v-for="n in 6" :key="n" :transform="'rotate(' + n * 60 + ') translate(0 -27)'">
+              <circle r="12" fill="#101826" stroke="#77899c" stroke-width="2" />
+              <circle class="round" :class="{ loaded: n <= count }" r="11" fill="url(#brass)" />
+            </g>
+          </g>
+          <g :transform="'translate(' + (1 - aim) * 33 + ' 47)'">
+            <path
+              d="M-23 -4 Q-16 29 5 20 Q20 16 21 -4"
+              fill="none"
+              stroke="#647892"
+              stroke-width="4"
             />
-          </label>
-          <div class="colors">
-            <button class="red" @click="emit('action', { type: 'spin', color: 'red', stake })">
-              Красное
-            </button>
-            <button class="black" @click="emit('action', { type: 'spin', color: 'black', stake })">
-              Чёрное
-            </button>
-          </div>
-        </template>
+            <path
+              :transform="
+                'rotate(' + Math.max(0, Math.min(1, (elapsed - 2.33) / 0.36)) * 36 + ' 4 0)'
+              "
+              d="M4 -2Q-4 8 5 14"
+              stroke="#97a6be"
+              stroke-width="5"
+              fill="none"
+            />
+          </g>
+          <g :opacity="aim" :transform="'translate(' + (1 - aim) * 135 + ' 0)'">
+            <circle r="32" fill="url(#steel)" />
+            <circle r="23" fill="#0c1421" stroke="#26374c" stroke-width="5" />
+            <circle v-if="result?.shot && elapsed >= 2.7 && elapsed < 2.95" r="37" fill="#ffd675" />
+          </g>
+        </g>
+      </svg>
+      <div v-if="result" class="outcome" aria-live="polite">
+        {{
+          revealed
+            ? result.shot
+              ? 'Выстрел · выбывание'
+              : 'Осечка · +' + result.amount + 'k'
+            : 'Вращение…'
+        }}
       </div>
-    </div>
-    <button v-if="mine && !game.wheel" class="skip" @click="emit('action', { type: 'skipCorner' })">
-      Отказаться
-    </button>
-    <button v-else-if="mine" class="skip" @click="emit('action', { type: 'dismissWheel' })">
-      Продолжить
-    </button>
+      <template v-else-if="mine">
+        <div class="row">
+          <button :disabled="bullets === 1" aria-label="Убрать патрон" @click="bullets--">−</button
+          ><strong>{{ bullets }} / 6 · {{ bullets * 1000 }}k</strong
+          ><button :disabled="bullets === 5" aria-label="Добавить патрон" @click="bullets++">
+            +
+          </button>
+        </div>
+        <div class="row">
+          <button @click="act('skipCorner')">Отказаться</button
+          ><button class="primary" @click="act('spin', { bullets })">Крутить</button>
+        </div>
+      </template>
+    </template>
+    <p v-if="!mine && !result && game.phase !== 'portal'">
+      Ходит {{ game.players[game.turn].name }}
+    </p>
   </section>
 </template>
-
 <style scoped>
 .corner {
-  flex: none;
-  padding: 14px;
   background: var(--color-block-bg);
   color: var(--color-font);
-  border-radius: 5px;
-  box-shadow: 0 0 15px #0008;
+  padding: 14px;
+  border-radius: 7px;
+  box-shadow: 0 4px 18px #0005;
+  text-align: center;
 }
-h3 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 600;
+h3,
+p {
+  margin: 0 0 8px;
 }
-p,
-small {
+p {
   font-size: 13px;
   color: var(--color-font-2);
 }
-p {
-  margin: 6px 0 10px;
-}
-button {
+button,
+.back {
   border: none;
-  border-radius: 5px;
-  padding: 8px;
+  border-radius: 6px;
+  padding: 9px 13px;
   font: inherit;
   font-weight: 600;
   color: inherit;
   cursor: pointer;
-  background: #aab2bd29;
-}
-button:enabled:hover {
-  filter: brightness(0.92);
+  background: #9aa8bb29;
 }
 button:disabled {
   cursor: default;
 }
-.destinations,
-.roulette,
-.colors {
-  display: flex;
-  gap: 10px;
+button:not(.die):disabled {
+  opacity: 0.55;
 }
-.destinations button,
-.colors button,
-.bet {
-  min-width: 0;
-  flex: 1;
+button:enabled:hover,
+button:focus-visible {
+  outline: 2px solid #9a7bea;
+  outline-offset: -2px;
 }
-.destinations button {
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: 5px;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-}
-.destinations img {
-  width: 86px;
-  height: 41px;
-  padding: 4px;
-  object-fit: contain;
-  background: white;
-  border-radius: 4px;
-}
-.destinations small {
-  font-size: 11px;
-}
-.skip {
-  width: 100%;
-  margin-top: 12px;
-}
-.roulette {
-  align-items: center;
-  gap: 18px;
-}
-.wheel {
-  width: 146px;
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-.wheel svg {
-  width: 100%;
-  transition: transform 1.4s cubic-bezier(0.15, 0.55, 0.2, 1);
-}
-.wheel strong {
-  position: absolute;
-  font-size: 28px;
-  color: #fff;
-}
-.wheel:after {
-  content: '';
-  position: absolute;
-  top: -3px;
-  border: 6px solid transparent;
-  border-top: 12px solid #f6bb43;
-}
-input {
-  display: block;
-  width: 100%;
-  margin: 8px 0 12px;
-  accent-color: #37bc9d;
-}
-.red,
-.black {
+.primary {
+  background: #795ac8;
   color: white;
-  background: #da4553;
 }
-.black {
-  background: #363d46;
+.row,
+.cards,
+.outcome {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 9px 0;
 }
-.amount {
-  color: #37bc9d;
-  font-size: 26px;
+.cards {
+  max-height: 250px;
+  overflow: auto;
+  flex-wrap: wrap;
+  padding: 3px;
 }
-.amount.loss {
-  color: #da4553;
+.cards button,
+.back {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 92px;
+  height: 98px;
+  font-size: 12px;
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.cards img {
+  width: 62px;
+  height: 45px;
+  object-fit: contain;
+}
+.cards .plus {
+  border: 2px dashed #9a7bea;
+  color: #9a7bea;
+}
+.back,
+.plus b {
+  font-size: 28px;
+}
+.back {
+  background: radial-gradient(ellipse, #9873dc, #49328e);
+  box-shadow: inset 0 0 0 3px #ffffff38;
+  color: white;
+  cursor: default;
+}
+.die,
+.outcome span {
+  font-size: 38px;
+  line-height: 1;
+  padding: 3px 6px;
+}
+.outcome {
+  font-weight: bold;
+  font-size: 18px;
+}
+svg {
+  display: block;
+  width: 270px;
+  max-width: 100%;
+  margin: auto;
+}
+.round {
+  transform: translateY(-28px) scale(0.4);
+  opacity: 0;
+  transition:
+    transform 0.23s,
+    opacity 0.2s;
+}
+.loaded {
+  transform: none;
+  opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .wheel svg {
+  .round {
     transition: none;
+  }
+  svg {
+    display: none;
   }
 }
 </style>

@@ -138,9 +138,9 @@ export function onlineTable(initial, key, replay = false) {
     game.seconds = game.deadline ? Math.max(0, (Date.parse(game.deadline) - now) / 1000) : 0
     if (!replay && game.phase === 'moving') {
       const player = game.players[game.turn]
-      const steps = game.dice.reduce((sum, n) => sum + n, 0)
+      const steps = Math.abs(game.travel || game.dice.reduce((sum, n) => sum + n, 0))
       const progress = Math.max(0, steps - Math.ceil(game.seconds * 8))
-      player.position = (game.moveStart + progress) % 40
+      player.position = (game.moveStart + (game.travel < 0 ? -progress : progress) + 40) % 40
     }
   }
   function log(text) {
@@ -175,7 +175,7 @@ export function onlineTable(initial, key, replay = false) {
     }
     const costs = {
       build: f.buildCost,
-      sell: -f.buildCost / 2,
+      sell: -f.buildCost,
       mortgage: -f.mortgageValue,
       redeem: f.redeemCost,
     }
@@ -193,15 +193,14 @@ export function onlineTable(initial, key, replay = false) {
     return (
       game.deal &&
       game.deal.parties.includes(f.owner) &&
-      !f.mortgaged &&
+      (game.modeId !== 'retro' || !f.mortgaged) &&
       !f.level &&
-      (['disposition', 'rearrange-v3'].includes(game.modeId) ||
-        !game.fields.some((x) => x.group === f.group && x.level))
+      (game.modeId === 'rearrange-v3' || !game.fields.some((x) => x.group === f.group && x.level))
     )
   }
   function toggleField(f) {
     if (!tradable(f)) {
-      game.deal.error = 'Выберите свободное от залога и построек имущество участников.'
+      game.deal.error = 'Выберите имущество без построек. В Ретро нельзя передавать залог.'
       return
     }
     game.deal.error = ''
@@ -217,9 +216,19 @@ export function onlineTable(initial, key, replay = false) {
     }
   }
   function total(i) {
-    return side(i).fields.reduce((s, k) => s + game.fields[k].price, side(i).cash)
+    return side(i).fields.reduce(
+      (s, k) =>
+        s + (game.fields[k].mortgaged ? game.fields[k].mortgageValue : game.fields[k].price),
+      side(i).cash,
+    )
   }
   function propose() {
+    const x = total(0),
+      y = total(1)
+    if (!x || !y || Math.min(x, y) * 2 < Math.max(x, y)) {
+      game.deal.error = 'Меньшая сумма должна быть не ниже половины большей.'
+      return
+    }
     return dispatch({ type: 'propose', to: game.deal.parties[1], give: side(0), receive: side(1) })
   }
   async function send(text, channel) {

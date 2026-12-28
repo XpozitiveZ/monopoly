@@ -20,7 +20,10 @@ function companies(side) {
 }
 function total(side) {
   if (!props.offer) return props.table.total(side)
-  return companies(side).reduce((sum, f) => sum + f.price, deal.value.cash[side])
+  return companies(side).reduce(
+    (sum, f) => sum + (f.mortgaged ? f.mortgageValue : f.price),
+    deal.value.cash[side],
+  )
 }
 const editing = ref(null)
 function update(side, event) {
@@ -98,7 +101,10 @@ function update(side, event) {
               <div class="_image" :style="{ backgroundImage: 'url(/board/' + f.logo + ')' }"></div>
               <div class="_info">
                 <div class="_title">{{ f.name }}</div>
-                <div class="_subtitle">{{ money(f.price) }}k</div>
+                <div class="_subtitle">
+                  {{ f.mortgaged ? 'Залог · ' : ''
+                  }}{{ money(f.mortgaged ? f.mortgageValue : f.price) }}k
+                </div>
               </div>
               <span v-if="!offer">×</span>
             </div>
@@ -109,7 +115,7 @@ function update(side, event) {
         deal.error ||
         (deal.future
           ? 'На поле показаны цвета после обмена'
-          : 'Нажмите на поле на доске, чтобы добавить его в договор')
+          : 'Выберите поля на доске. Разница — до 50% большей суммы.')
       }}</small>
       <div class="TableContract-content-bottom">
         <div class="_sum">{{ money(total(0)) }}</div>

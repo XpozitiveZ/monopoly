@@ -95,13 +95,14 @@ if (props.replay)
     (fraction) => {
       table.tick(fraction * props.interval)
       if (game.phase === 'moving') {
-        const steps = game.dice.reduce((a, b) => a + b, 0)
-        game.players[game.turn].position = (game.moveStart + Math.floor(fraction * steps)) % 40
+        const steps = game.travel || game.dice.reduce((a, b) => a + b, 0)
+        game.players[game.turn].position = (game.moveStart + Math.trunc(fraction * steps) + 40) % 40
       }
     },
   )
 const { players, fields: board, self } = game
 const me = players[self] ?? { status: 'spectator' }
+const target = ref(null)
 const mine = computed(() => game.turn === self)
 const activePlayer = computed(() => players[game.turn])
 const replayOffer = computed(() => (props.replay ? game.offer : null))
@@ -281,7 +282,7 @@ function close() {
   game.deal = null
 }
 function selectField(index, field) {
-  if (mine.value && game.portal?.includes(index)) {
+  if (mine.value && game.phase === 'speedChoice' && game.portal?.includes(index)) {
     close()
     return table.dispatch({ type: 'jump', fieldIndex: index })
   }
@@ -379,7 +380,10 @@ onUnmounted(() => {
               :class="{
                 offered: offeredFields?.includes(i),
                 available: table.tradable(field),
-                destination: (mine || replay) && game.portal?.includes(i),
+                destination:
+                  game.phase === 'portal'
+                    ? target === i
+                    : (mine || replay) && game.portal?.includes(i),
               }"
               role="button"
               tabindex="0"
@@ -446,20 +450,42 @@ onUnmounted(() => {
           </div>
           <div class="table-body-board-center">
             <div class="board-panels" ref="panels" :inert="replay">
+              <div
+                v-if="
+                  game.phase === 'roll' &&
+                  (activePlayer.reverse ||
+                    activePlayer.bail ||
+                    activePlayer.discount ||
+                    activePlayer.shield ||
+                    activePlayer.skip)
+                "
+                class="watching"
+              >
+                <span v-if="activePlayer.reverse">Ход назад</span
+                ><span v-if="activePlayer.bail">Адвокат</span
+                ><span v-if="activePlayer.discount">Покупка −{{ activePlayer.discount }}%</span
+                ><span v-if="activePlayer.shield">Аренда −{{ activePlayer.shield }}k</span
+                ><span v-if="activePlayer.skip">Пропуск</span>
+              </div>
               <div v-if="matchClock" class="watching">
                 <span>До конца партии</span><strong>{{ matchClock }}</strong>
               </div>
               <section v-if="game.phase === 'speedChoice'" class="result">
-                <strong>Трипл!</strong>
+                <strong>{{ game.speed === 'bus' ? 'Автобус' : 'Трипл!' }}</strong>
                 <p>
                   {{
-                    mine
-                      ? 'Выберите подсвеченную компанию на поле.'
-                      : players[game.turn].name + ' выбирает компанию.'
+                    mine ? 'Выберите подсвеченное поле' : players[game.turn].name + ' выбирает поле'
                   }}
                 </p>
-                <div v-if="mine" class="TableAction-buttons">
-                  <button @click="table.dispatch({ type: 'skipCorner' })">Остаться на месте</button>
+                <div v-if="game.speed === 'bus'" class="TableAction-buttons">
+                  <button
+                    v-for="k in game.portal"
+                    :key="k"
+                    :disabled="!mine"
+                    @click="table.dispatch({ type: 'jump', fieldIndex: k })"
+                  >
+                    {{ board[k].name }}
+                  </button>
                 </div>
               </section>
               <div v-if="!replay && self === -1 && game.phase !== 'finished'" class="watching">
@@ -467,8 +493,14 @@ onUnmounted(() => {
                 <span>Ход: {{ players[game.turn].name }}</span>
               </div>
               <TableCorner
-                v-if="['roulette', 'wheelResult', 'portal'].includes(game.phase) && !helper"
+                v-if="
+                  ['roulette', 'wheelResult', 'portal', 'portalOffer', 'jackpot'].includes(
+                    game.phase,
+                  ) && !helper
+                "
                 :game="game"
+                :progress="replay ? progress : undefined"
+                @highlight="target = $event"
                 @action="table.dispatch"
               />
               <div
@@ -531,7 +563,7 @@ onUnmounted(() => {
                     </div>
                     <div class="TableAction-top-text" v-if="game.phase === 'buy'">
                       {{ board[activePlayer.position].name }} ·
-                      {{ money(board[activePlayer.position].price) }}k
+                      {{ money(game.purchasePrice || board[activePlayer.position].price) }}k
                     </div>
                     <div class="TableAction-top-text" v-else-if="game.payment">
                       {{ game.payment.name }} · {{ money(game.payment.fee) }}k
@@ -569,14 +601,26 @@ onUnmounted(() => {
                     <div class="TableAction-top-title">Покупаем?</div>
                     <div class="TableAction-top-text">
                       <div>
-                        Если вы откажетесь от покупки, то поле будет выставлено на общий аукцион.
+                        {{
+                          game.modeId === 'retro'
+                            ? 'При отказе компания останется свободной.'
+                            : 'Если вы откажетесь от покупки, то поле будет выставлено на общий аукцион.'
+                        }}
                       </div>
                     </div>
                   </div>
                   <div class="TableAction-buttons">
-                    <button :disabled="me.balance < board[me.position].price" @click="table.buy">
-                      Купить за {{ money(board[me.position].price) }}k</button
-                    ><button @click="table.auction">На аукцион</button>
+                    <button
+                      :disabled="me.balance < (game.purchasePrice || board[me.position].price)"
+                      @click="table.buy"
+                    >
+                      Купить за {{ money(game.purchasePrice || board[me.position].price) }}k</button
+                    ><button
+                      v-if="game.modeId === 'retro'"
+                      @click="table.dispatch({ type: 'declineBuy' })"
+                    >
+                      Отказаться</button
+                    ><button v-else @click="table.auction">На аукцион</button>
                   </div>
                 </template>
                 <template v-else-if="game.payment">
@@ -766,7 +810,9 @@ onUnmounted(() => {
             <button v-if="game.chance" class="chance" :inert="replay" @click.stop="table.dismiss">
               <img src="/board/chance.png" alt="" /><span>Шанс</span
               ><strong>{{ game.chance.text }}</strong
-              ><b v-if="game.chance.amount" :class="{ loss: game.chance.amount < 0 }"
+              ><b
+                v-if="game.chance.amount && ['cash', 'repair'].includes(game.chance.effect)"
+                :class="{ loss: game.chance.amount < 0 }"
                 >{{ game.chance.amount > 0 ? '+' : '' }}{{ money(game.chance.amount) }}k</b
               >
             </button>

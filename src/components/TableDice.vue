@@ -28,7 +28,7 @@ const dots = [
 
 // Project a solid 82px cube and round its silhouette by 9px in screen space.
 // Adjacent sides share vertices; their rounded strokes fill the entire bevel.
-function drawCube(ctx, rotation) {
+function drawCube(ctx, rotation, fast) {
   const visible = faces
     .map((face, i) => ({ m: rotation.multiply(face), i }))
     .filter(({ m }) => m.m33 > 0.0001)
@@ -60,11 +60,18 @@ function drawCube(ctx, rotation) {
     ctx.fillStyle = sheen
     ctx.fillRect(-41, -41, 82, 82)
     ctx.fillStyle = '#25272b'
-    for (const [x, y] of dots[i]) {
-      ctx.beginPath()
-      ctx.arc(x, y, 10.5, 0, Math.PI * 2)
-      ctx.fill()
-    }
+    if (fast && i >= 3) {
+      ctx.font = 'bold 23px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillStyle = i === 5 ? '#248857' : '#5241bd'
+      ctx.fillText(i === 5 ? 'ЭКС' : 'БУС', 0, 0)
+    } else
+      for (const [x, y] of dots[i]) {
+        ctx.beginPath()
+        ctx.arc(x, y, 10.5, 0, Math.PI * 2)
+        ctx.fill()
+      }
     ctx.restore()
   }
 }
@@ -102,7 +109,7 @@ onMounted(() => {
         ctx.scale(0.74, 0.74)
       } else ctx.translate(180 + direction * (66 + 21 * remaining), 200 + direction * 25 - height)
       ctx.globalAlpha = Math.min(1, t * 9)
-      drawCube(ctx, rotation)
+      drawCube(ctx, rotation, i === 2)
       ctx.restore()
     })
     if (moving && props.replayProgress == null) frame = requestAnimationFrame(draw)
@@ -122,7 +129,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <canvas ref="canvas" class="TableGeneratorDices" role="img" :aria-label="dice.join(':')"></canvas>
+  <canvas
+    ref="canvas"
+    class="TableGeneratorDices"
+    role="img"
+    :aria-label="
+      dice.map((n, i) => (i === 2 && n > 3 ? (n === 6 ? 'Экспресс' : 'Автобус') : n)).join(':')
+    "
+  ></canvas>
 </template>
 
 <style scoped>

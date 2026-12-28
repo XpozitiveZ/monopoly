@@ -13,7 +13,9 @@ const rows = computed(() =>
         p.balance +
         props.game.fields.reduce(
           (sum, f) =>
-            f.owner === id ? sum + f.price * (f.mortgaged ? 0.5 : 1) + f.level * buildCost(f) : sum,
+            f.owner === id
+              ? sum + f.price * (f.mortgaged ? 0.5 : 1) + f.level * (f.buildCost ?? buildCost(f))
+              : sum,
           0,
         ),
     }))

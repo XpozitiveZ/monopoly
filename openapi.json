@@ -1310,7 +1310,7 @@
                     "type": "object",
                     "properties": {
                       "nick": { "type": "string" },
-                      "rating": { "type": "integer" },
+                      "rating": { "type": "integer", "minimum": 0, "maximum": 5000 },
                       "wins": { "type": "integer" },
                       "matches": { "type": "integer" }
                     },
@@ -1824,7 +1824,9 @@
           "wins": { "type": "integer", "minimum": 0 },
           "email": { "type": "string", "format": "email" },
           "cover": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
-          "rating": { "type": "integer" },
+          "rating": { "type": "integer", "minimum": 0, "maximum": 5000 },
+          "sold":{"type":"boolean"}, "reverse":{"type":"boolean"}, "skip":{"type":"boolean"}, "bail":{"type":"boolean"},
+          "discount":{"type":"integer"}, "shield":{"type":"integer"},
           "peakCapital": { "type": "integer" },
           "hasPassword": {
             "type": "boolean",
@@ -1865,7 +1867,7 @@
             "description": "Отправленные заявки, ожидающие ответа. Видны только владельцу профиля."
           },
           "cover": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
-          "rating": { "type": "integer" },
+          "rating": { "type": "integer", "minimum": 0, "maximum": 5000 },
           "peakCapital": { "type": "integer" }
         },
         "required": ["nick", "matches", "wins", "friends"]
@@ -1895,7 +1897,7 @@
           },
           "modeId": {
             "type": "string",
-            "enum": ["regular", "timed", "competitive", "speeddie", "disposition", "rearrange-v3"],
+            "enum": ["regular", "timed", "competitive", "speeddie", "disposition", "rearrange-v3", "retro"],
             "description": "Обязателен для вариантов классической игры. Рейтинговые партии создаются только подбором."
           }
         },
@@ -1906,28 +1908,28 @@
         "type": "object",
         "properties": {
           "mode": { "type": "integer", "default": 0 },
-          "submode": { "type": "integer", "enum": [0, 2, 5, 6] },
+          "submode": { "type": "integer", "enum": [0, 2, 4, 5, 6] },
           "title": { "type": "string" },
           "modeId": {
             "type": "string",
-            "enum": ["regular", "timed", "speeddie", "disposition", "rearrange-v3"],
+            "enum": ["regular", "timed", "speeddie", "disposition", "rearrange-v3", "retro"],
             "description": "Обязателен для вариантов классической игры. Рейтинговые партии создаются только подбором."
           },
           "settings": { "$ref": "#/components/schemas/RoomSettings" }
         },
         "required": ["submode", "title", "settings"],
-        "description": "regular:0, timed:6, speeddie:2, rearrange-v3:2, disposition:5 (только трое). Настройки и заголовок проверяет сервер."
+        "description": "regular:0, retro:4, timed:6, speeddie:2, rearrange-v3:2, disposition:5 (только трое). Настройки и заголовок проверяет сервер."
       },
       "Room": {
         "type": "object",
         "properties": {
           "code": { "type":"string", "pattern":"^[A-Z0-9]{4}$", "description":"Только для участников ожидающей комнаты" },
           "mode": { "type": "integer", "default": 0 },
-          "submode": { "type": "integer", "enum": [0, 1, 2, 5, 6] },
+          "submode": { "type": "integer", "enum": [0, 1, 2, 4, 5, 6] },
           "title": { "type": "string" },
           "modeId": {
             "type": "string",
-            "enum": ["regular", "timed", "competitive", "speeddie", "disposition", "rearrange-v3"],
+            "enum": ["regular", "timed", "competitive", "speeddie", "disposition", "rearrange-v3", "retro"],
             "description": "Обязателен для вариантов классической игры. Рейтинговые партии создаются только подбором."
           },
           "settings": { "$ref": "#/components/schemas/RoomSettings" },
@@ -1988,7 +1990,7 @@
             "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 1 }, { "type": "null" }]
           },
           "connected": { "type": "boolean" },
-          "status": { "enum": ["active", "timeout", "bankrupt", "surrendered"] },
+          "status": { "enum": ["active", "timeout", "bankrupt", "surrendered","shot"] },
           "peakCapital": { "type": "integer" }
         },
         "required": ["userId", "name", "avatar", "balance", "position", "jail", "score", "team"]
@@ -2010,7 +2012,7 @@
               "park",
               "roulette",
               "jackpot",
-              "wormhole"
+              "bonus", "fine", "wormhole"
             ]
           },
           "logo": { "type": "string" },
@@ -2115,7 +2117,7 @@
           },
           "name": { "type": "string" },
           "fee": { "type": "integer", "minimum": 0 },
-          "reason": { "enum": ["jail", "tax", "chance"] }
+          "reason": { "enum": ["jail", "tax", "chance","lap","fine"] }
         },
         "required": ["fieldIndex", "owner", "name", "fee", "available"],
         "description": "Сумму, получателя и причину определяет сервер. Платёж банку запрашивается только при нехватке наличных."
@@ -2215,10 +2217,10 @@
           "accept",
           "decline",
           "payDebt",
-          "dismissWheel",
+          "openPortal","addDirection","declineBuy","dismissWheel",
           "skipCorner",
           "jump",
-          "spin",
+          "jackpot","spin",
           "cancelTrade"
         ]
       },
@@ -2294,7 +2296,7 @@
               "chance",
               "trade",
               "finished",
-              "portal",
+              "portalOffer","jackpot","portal",
               "roulette",
               "wheelResult",
               "debt",
@@ -2335,7 +2337,7 @@
                 "properties": {
                   "text": { "type": "string" },
                   "amount": { "type": "integer" },
-                  "effect": { "enum": ["cash", "repair", "back", "start", "fleet", "jail"] }
+                  "effect": { "enum": ["cash", "repair", "back", "start", "fleet", "jail","skip","reverse","discount","shield","bail","extra","turn","goto","nearest","home"] }
                 },
                 "required": ["text", "amount"]
               },
@@ -2345,7 +2347,9 @@
           "auction": { "anyOf": [{ "$ref": "#/components/schemas/Auction" }, { "type": "null" }] },
           "deal": { "description": "В текущей игре условия видны только двум участникам договора.", "anyOf": [{ "$ref": "#/components/schemas/Trade" }, { "type": "null" }] },
           "tradeParties": { "type": ["array", "null"], "minItems": 2, "maxItems": 2, "items": { "type": "integer" }, "description": "Для остальных игроков и наблюдателей — индексы отправителя и адресата без условий." },
-          "jackpot": { "type": "integer", "minimum": 0 },
+          "travel":{"type":"integer","description":"Длина перемещения со знаком."},
+          "express":{"type":"boolean"}, "speed":{"enum":["","bus","triple","express"]},
+          "purchasePrice":{"type":"integer"}, "built":{"type":["object","null"],"additionalProperties":{"type":"boolean"}},
           "allowedActions": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/ActionName" },
@@ -2385,8 +2389,8 @@
               { "type": "null" },
               {
                 "type": "array",
-                "minItems": 3,
-                "maxItems": 28,
+                "minItems": 2,
+                "maxItems": 40,
                 "uniqueItems": true,
                 "items": { "type": "integer", "minimum": 0, "maximum": 39 }
               }
@@ -2398,23 +2402,22 @@
               {
                 "type": "object",
                 "properties": {
-                  "number": { "type": "integer", "minimum": 0, "maximum": 36 },
-                  "color": { "enum": ["red", "black", "green"] },
+                  "number": { "type": "integer", "minimum": 1, "maximum": 6 },
+                  "shot":{"type":"boolean"}, "bullets":{"type":"integer","minimum":0,"maximum":5},
+                  "faces":{"type":["array","null"],"items":{"type":"integer","minimum":1,"maximum":6}},
                   "amount": { "type": "integer" }
                 },
-                "required": ["number", "color", "amount"]
+                "required": ["number","amount","shot","bullets","faces"]
               }
             ]
           },
-          "mortgageTerm": { "type": "integer", "minimum": 1, "example": 15 },
+          "mortgageTerm": { "type": "integer", "minimum": 0, "example": 15 },
           "auctionStep": { "type": "integer", "minimum": 1, "example": 100 },
-          "stakeStep": { "type": "integer", "minimum": 1, "example": 100 },
-          "maxStake": { "type": "integer", "minimum": 1, "example": 1000 },
           "accountId": { "type": "integer" },
           "viewers": { "type": "array", "items": { "type": "string" } },
           "modeId": {
             "type": "string",
-            "enum": ["regular", "timed", "competitive", "speeddie", "disposition", "rearrange-v3"],
+            "enum": ["regular", "timed", "competitive", "speeddie", "disposition", "rearrange-v3", "retro"],
             "description": "Обязателен для вариантов классической игры. Рейтинговые партии создаются только подбором."
           },
           "title": { "type": "string" },
@@ -2439,7 +2442,6 @@
           "chance",
           "auction",
           "deal",
-          "jackpot",
           "allowedActions",
           "fieldActions"
         ],
@@ -2468,7 +2470,7 @@
                       "dismissChance",
                       "surrender",
                       "payDebt",
-                      "dismissWheel",
+                      "openPortal","addDirection","declineBuy","dismissWheel",
                       "skipCorner"
                     ]
                   }
@@ -2488,7 +2490,7 @@
                 },
                 "required": ["type", "fieldIndex"],
                 "additionalProperties": false,
-                "description": "jump: fieldIndex должен входить в три направления портала из последнего снимка."
+                "description": "jump: fieldIndex должен входить в список portal из последнего снимка (портал, автобус или трипл)."
               },
               {
                 "type": "object",
@@ -2514,10 +2516,16 @@
                 "type": "object",
                 "properties": {
                   "type": { "const": "spin" },
-                  "color": { "enum": ["red", "black"] },
-                  "stake": { "type": "integer", "minimum": 100, "maximum": 1000, "multipleOf": 100 }
+                  "bullets":{"type":"integer","minimum":1,"maximum":5}
                 },
-                "required": ["type", "color", "stake"],
+                "required":["type","bullets"],"additionalProperties":false
+              },
+              {
+                "type":"object","properties":{
+                  "type":{"const":"jackpot"},
+                  "faces":{"type":"array","uniqueItems":true,"minItems":1,"maxItems":6,"items":{"type":"integer","minimum":1,"maximum":6}}
+                },
+                "required":["type","faces"],
                 "additionalProperties": false
               }
             ]
