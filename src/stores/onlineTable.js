@@ -103,6 +103,11 @@ export function onlineTable(initial, key, replay = false) {
   function connect() {
     if (closed) return
     stream = new EventSource(apiBase + path + '/events' + watchQuery, { withCredentials: true })
+    if (self === -1)
+      stream.addEventListener('analysis', (event) => {
+        const { version, forecast } = JSON.parse(event.data)
+        if (version === game.version) game.forecast = forecast
+      })
     stream.addEventListener('state', (event) => {
       const s = JSON.parse(event.data)
       if (!matchesAccount(s)) {

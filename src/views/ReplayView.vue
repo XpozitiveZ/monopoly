@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GameLayout from '@/layouts/GameLayout.vue'
+import MoveGrade from '@/components/MoveGrade.vue'
 import { request } from '@/mocks/api'
 
 const route = useRoute(),
@@ -13,6 +14,28 @@ const index = ref(0),
   progress = ref(0)
 const error = ref('')
 const current = computed(() => frames.value[index.value])
+const analysis = ref({})
+const done = ref(0)
+let pollTimer,
+  cursor = 0
+async function pollAnalysis() {
+  if (disposed || !current.value) return
+  try {
+    const data = await request(
+      '/tables/' + encodeURIComponent(current.value.roomId) + '/analysis',
+      { focus: current.value.version, after: cursor },
+    )
+    if (disposed) return
+    for (const frame of data.frames) analysis.value[frame.version] = frame
+    done.value = data.ready
+    cursor = data.cursor
+    if (data.ready === data.total && Object.keys(analysis.value).length === data.total) return
+    if (data.ready === data.total) cursor = 0
+    pollTimer = setTimeout(pollAnalysis, 1400)
+  } catch (e) {
+    if (!disposed && ![401, 403, 404].includes(e.status)) pollTimer = setTimeout(pollAnalysis, 5000)
+  }
+}
 const interval = computed(() => {
   const next = frames.value[index.value + 1]
   return next ? Math.max(0, Date.parse(next.serverTime) - Date.parse(current.value.serverTime)) : 0
@@ -140,6 +163,7 @@ onMounted(async () => {
     const version = Number(route.query.step)
     if (version) seek(data.findIndex((f) => f.version === version))
     else playing.value = true
+    pollAnalysis()
     raf = requestAnimationFrame(animate)
   } catch (e) {
     error.value = e.message
@@ -147,6 +171,7 @@ onMounted(async () => {
 })
 onUnmounted(() => {
   disposed = true
+  clearTimeout(pollTimer)
   cancelAnimationFrame(raf)
 })
 </script>
@@ -156,6 +181,8 @@ onUnmounted(() => {
       v-if="current"
       replay
       :initial="snapshot"
+      :evaluation="analysis[current.version]"
+      :reviews="analysis"
       :progress="progress"
       :interval="interval"
       :paused="!playing"
@@ -165,7 +192,11 @@ onUnmounted(() => {
       <template v-if="current">
         <div class="caption">
           <b>Повтор · Раунд {{ current.round }}</b
-          ><span>{{ caption }}</span
+          ><MoveGrade
+            v-if="analysis[current.version]?.review"
+            :review="analysis[current.version].review"
+          /><span>{{ caption }}</span
+          ><small v-if="done < frames.length">Анализ {{ done }}/{{ frames.length }}</small
           ><small>{{ index + 1 }} / {{ frames.length }}</small>
         </div>
         <input

@@ -13,12 +13,16 @@ import TableContract from '@/components/TableContract.vue'
 import TableDice from '@/components/TableDice.vue'
 import TableHelper from '@/components/TableHelper.vue'
 import TableCorner from '@/components/TableCorner.vue'
+import WinMeter from '@/components/WinMeter.vue'
+import MoveGrade from '@/components/MoveGrade.vue'
 
 import { onlineTable } from '@/stores/onlineTable'
 const props = defineProps({
   initial: Object,
   cacheKey: String,
   replay: Boolean,
+  evaluation: Object,
+  reviews: Object,
   progress: Number,
   interval: Number,
   paused: Boolean,
@@ -303,7 +307,7 @@ function onKey(event) {
 const scale = ref(1)
 function fitBoard() {
   scale.value = Math.min(
-    window.innerWidth / 929,
+    window.innerWidth / (self === -1 ? 973 : 929),
     (window.innerHeight - (props.replay ? 106 : 0)) / 739,
   )
 }
@@ -348,7 +352,17 @@ onUnmounted(() => {
     @pointerdown.once="!replay && enableAudio()"
     @click="close"
   >
-    <div class="table" :style="{ transform: 'scale(' + scale + ')' }">
+    <div
+      class="table"
+      :style="{ transform: 'scale(' + scale + ')', width: self === -1 ? '973px' : undefined }"
+    >
+      <WinMeter
+        v-if="self === -1"
+        :players="players"
+        :teams="game.teams"
+        :forecast="replay ? evaluation?.forecast : game.forecast"
+        :unavailable="evaluation?.unavailable"
+      />
       <div class="table-body">
         <BoardPlayers
           :inert="replay"
@@ -738,9 +752,17 @@ onUnmounted(() => {
                 <div
                   v-for="(m, i) in visible"
                   :key="m.id ?? i"
-                  v-memo="[m, m.text]"
+                  v-memo="[m, m.text, reviews?.[m.version]]"
                   class="table-body-board-chat-message"
                 >
+                  <MoveGrade
+                    v-if="
+                      replay &&
+                      reviews?.[m.version]?.review &&
+                      visible[i - 1]?.version !== m.version
+                    "
+                    :review="reviews[m.version].review"
+                  />
                   <span v-if="m.channel !== 'all'" class="recipient"
                     >{{
                       m.channel === 'team' ? 'Команде' : '→ ' + players[m.channel.slice(1)].name

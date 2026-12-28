@@ -1061,7 +1061,7 @@
               "text/event-stream": {
                 "schema": {
                   "type": "string",
-                  "description": "id: версия; event: state; data: JSON TableState; пустая строка завершает событие."
+                  "description": "id: версия; event: state; data: JSON TableState. Только зрителям отдельно приходит event: analysis с JSON {version, forecast: Forecast}. Не сохранять в снимок и игнорировать чужую версию. При скрытом договоре оценка не обновляется."
                 },
                 "x-event-schema": { "$ref": "#/components/schemas/TableState" }
               }
@@ -1228,6 +1228,34 @@
           "409": { "$ref": "#/components/responses/Error409" },
           "429": { "$ref": "#/components/responses/Error429" },
           "500": { "$ref": "#/components/responses/Error500" }
+        }
+      }
+    },
+    "/tables/{roomId}/analysis": {
+      "post": {
+        "operationId": "replayAnalysis",
+        "tags":["tables"],
+        "security":[{"session":[]}],
+        "summary":"Поставить завершённый повтор в очередь и получить новые оценки кадров",
+        "parameters":[{"name":"roomId","in":"path","required":true,"schema":{"type":"string"}}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{
+          "focus":{"type":"integer","minimum":0,"description":"Версия приоритетного кадра"},
+          "after":{"type":"integer","minimum":0,"description":"Курсор предыдущего ответа, сначала 0"}
+        }}}}},
+        "responses":{
+          "200":{"description":"Готовые кадры после курсора. Права доступа как у повтора.","content":{"application/json":{"schema":{
+            "type":"object","required":["total","ready","cursor","frames"],"properties":{
+              "total":{"type":"integer"},"ready":{"type":"integer"},"cursor":{"type":"integer"},
+              "frames":{"type":"array","items":{"type":"object","properties":{
+                "version":{"type":"integer"},"unavailable":{"type":"boolean"},
+                "forecast":{"$ref":"#/components/schemas/Forecast"},
+                "review":{"type":"object","properties":{"mark":{"enum":["book","dice","!!","!","★","✓","?!","?","??"]},"loss":{"type":"number"},"best":{"type":"string"},"checked":{"type":"integer"}}}
+              }}}
+            }
+          }}}},
+          "400":{"$ref":"#/components/responses/Error400"},
+          "401":{"$ref":"#/components/responses/Error401"},
+          "404":{"$ref":"#/components/responses/Error404"}
         }
       }
     },
@@ -2223,6 +2251,16 @@
           "jackpot","spin",
           "cancelTrade"
         ]
+      },
+      "Forecast": {
+        "type":"object","properties":{
+          "algorithm":{"type":"string"},"completed":{"type":"integer"},"unfinished":{"type":"integer"},
+          "incompleteFraction":{"type":"number"},
+          "bankruptcyRisk5Rounds":{"type":"array","items":{"type":"number"}},
+          "teams":{"type":"array","items":{"type":"object","properties":{
+            "team":{"type":"integer"},"share":{"type":"number"},"low":{"type":"number"},"high":{"type":"number"}
+          }}}
+        }
       },
       "ReplayFrame": {
         "type": "object",
