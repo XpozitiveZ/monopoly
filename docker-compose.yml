@@ -2,6 +2,19 @@
 name: monopoly-backend
 
 services:
+  egress:
+    build: ./egress   # ваш образ с amneziawg-go + tinyproxy
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    sysctls:
+      net.ipv4.conf.all.src_valid_mark: "1"
+    volumes:
+      - ./egress/awg0.conf:/etc/amnezia/amneziawg/awg0.conf:ro
+    networks: [egress, default]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
   certs:
     image: certbot/certbot
     environment:
@@ -32,6 +45,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 15
+
   api:
     build: ./backend
     restart: unless-stopped
@@ -51,6 +65,7 @@ services:
       OAUTH_GOOGLE_CLIENT_SECRET: ${OAUTH_GOOGLE_CLIENT_SECRET:-}
       OAUTH_DISCORD_CLIENT_ID: ${OAUTH_DISCORD_CLIENT_ID:-}
       OAUTH_DISCORD_CLIENT_SECRET: ${OAUTH_DISCORD_CLIENT_SECRET:-}
+      OAUTH_EGRESS_PROXY: http://egress:8888
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       SMTP_ADDR: ${SMTP_ADDR:-}
       SMTP_FROM: ${SMTP_FROM:-}
@@ -61,6 +76,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
   frontend:
     build: ./frontend
     volumes:
@@ -98,6 +114,7 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+
   test:
     profiles: [test]
     build:
@@ -111,3 +128,7 @@ services:
 volumes:
   accounts:
   web:
+
+networks:
+  egress:
+    internal: true
