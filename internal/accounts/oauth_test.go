@@ -31,6 +31,7 @@ func TestOAuthScopes(t *testing.T) {
 }
 
 func TestExchanges(t *testing.T) {
+	t.Setenv("OAUTH_EGRESS_PROXY", "")
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
@@ -53,6 +54,12 @@ func TestExchanges(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				if r.URL.Path == "/token" {
+					if name == "telegram" {
+						id, secret, ok := r.BasicAuth()
+						if !ok || id != "id" || secret != "secret" || r.PostFormValue("client_id") != "id" {
+							t.Error("expected Telegram Basic auth and client_id in form")
+						}
+					}
 					if r.FormValue("code_verifier") != "verifier" || r.FormValue("code") != "code" {
 						t.Error("missing PKCE or code")
 					}

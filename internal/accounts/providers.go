@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -185,14 +186,26 @@ func (p *provider) exchange(ctx context.Context, q url.Values, verifier string, 
 			result.Nick, result.Email, result.Picture = profile.User.First, profile.User.Email, profile.User.Avatar
 		}
 	} else {
-		token, err := p.config.Exchange(context.WithValue(ctx, oauth2.HTTPClient, p.client), q.Get("code"), oauth2.VerifierOption(verifier))
+		opts := []oauth2.AuthCodeOption{oauth2.VerifierOption(verifier)}
+		if p.name == "telegram" {
+			opts = append(opts, oauth2.SetAuthURLParam("client_id", p.config.ClientID))
+		}
+		token, err := p.config.Exchange(context.WithValue(ctx, oauth2.HTTPClient, p.client), q.Get("code"), opts...)
 		if err != nil {
+			// Raw OAuth errors can contain the response body and tokens.
+			var e *oauth2.RetrieveError
+			if errors.As(err, &e) && e.Response != nil {
+				log.Printf("OAuth %s token: HTTP %d error=%.64q", p.name, e.Response.StatusCode, e.ErrorCode)
+			} else {
+				log.Printf("OAuth %s token: %T", p.name, err)
+			}
 			return result, err
 		}
 		if p.verifier != nil {
 			raw, _ := token.Extra("id_token").(string)
 			id, err := p.verifier.Verify(ctx, raw)
 			if err != nil {
+				log.Printf("OAuth %s ID token verification: %T, missing=%t", p.name, err, raw == "")
 				return result, err
 			}
 			if (p.name == "google" || id.Nonce != "") && id.Nonce != q.Get("state") {

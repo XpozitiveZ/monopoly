@@ -136,6 +136,7 @@ func (a *API) callback(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	profile, err := p.exchange(exchangeCtx, q, verifier, prefs)
 	if err != nil {
+		log.Printf("OAuth %s exchange failed: %T", p.name, err)
 		result("failed")
 		return
 	}
@@ -143,6 +144,7 @@ func (a *API) callback(w http.ResponseWriter, r *http.Request) {
 		res, err := a.db.ExecContext(ctx, `INSERT INTO account_identities(user_id,provider,subject)
   SELECT user_id,$2,$3 FROM account_sessions WHERE digest=$1 AND expires_at>now() ON CONFLICT DO NOTHING`, link, p.name, profile.Subject)
 		if err != nil {
+			log.Printf("OAuth %s link database error: %T", p.name, err)
 			result("failed")
 			return
 		}
