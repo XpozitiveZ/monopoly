@@ -181,7 +181,7 @@ func (a *API) callback(w http.ResponseWriter, r *http.Request) {
 	if !validNick(profile.Nick) {
 		profile.Nick = ""
 	}
-	avatar := p.importAvatar(ctx, profile.Picture)
+	avatar := p.importAvatar(ctx, profile)
 	pending := rand.Text()
 	_, err = a.db.ExecContext(ctx, `INSERT INTO oauth_signups(digest,provider,subject,nick,email,avatar) VALUES($1,$2,$3,$4,$5,$6)`, digest(pending), p.name, profile.Subject, profile.Nick, profile.Email, avatar)
 	if err != nil {
@@ -334,7 +334,7 @@ func (a *API) unlink(w http.ResponseWriter, r *http.Request, uid int64) error {
 }
 
 // Never fetch arbitrary profile URLs or follow redirects to unrelated hosts.
-func (p *provider) importAvatar(ctx context.Context, raw string) []byte {
+func (p *provider) downloadAvatar(ctx context.Context, raw string) []byte {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" {
 		return nil
@@ -343,7 +343,7 @@ func (p *provider) importAvatar(ctx context.Context, raw string) []byte {
 	switch host {
 	case "cdn.discordapp.com", "avatars.yandex.net", "avatars.mds.yandex.net", "t.me", "telegram.org", "lh3.googleusercontent.com":
 	default:
-		if !strings.HasSuffix(host, ".userapi.com") && !strings.HasSuffix(host, ".cdn-telegram.org") && !strings.HasSuffix(host, ".vkuserphoto.ru") {
+		if !strings.HasSuffix(host, ".userapi.com") && !strings.HasSuffix(host, ".cdn-telegram.org") && !strings.HasSuffix(host, ".vkuserphoto.ru") && !strings.HasSuffix(host, ".telesco.pe") {
 			return nil
 		}
 	}
@@ -365,6 +365,6 @@ func (p *provider) importAvatar(ctx context.Context, raw string) []byte {
 	if err != nil || len(data) > 4<<20 {
 		return nil
 	}
-	photo, _ := cleanImage(data)
+	photo, _ := encodeCleanImage(data, 95)
 	return photo
 }

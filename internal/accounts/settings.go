@@ -90,6 +90,10 @@ func (a *API) upload(w http.ResponseWriter, r *http.Request, uid int64) error {
 
 // Re-encode both uploads and imported pictures without metadata.
 func cleanImage(data []byte) ([]byte, error) {
+	return encodeCleanImage(data, 88)
+}
+
+func encodeCleanImage(data []byte, quality int) ([]byte, error) {
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || cfg.Width > 4096 || cfg.Height > 4096 || cfg.Width*cfg.Height > 8_000_000 {
 		return nil, errors.New("invalid image dimensions or format")
@@ -99,7 +103,7 @@ func cleanImage(data []byte) ([]byte, error) {
 		return nil, err
 	}
 	var clean bytes.Buffer
-	if err = jpeg.Encode(&clean, img, &jpeg.Options{Quality: 88}); err != nil {
+	if err = jpeg.Encode(&clean, img, &jpeg.Options{Quality: quality}); err != nil {
 		return nil, err
 	}
 	return clean.Bytes(), nil

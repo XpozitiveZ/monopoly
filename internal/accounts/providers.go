@@ -17,7 +17,10 @@ import (
 )
 
 type selection struct{ Nick, Avatar, Email bool }
-type identity struct{ Subject, Nick, Email, Picture string }
+type identity struct {
+	Subject, Nick, Email, Picture string
+	vkAvatarToken                 string // Used only for a new signup, never persisted.
+}
 type provider struct {
 	client   *http.Client
 	name     string
@@ -184,6 +187,9 @@ func (p *provider) exchange(ctx context.Context, q url.Values, verifier string, 
 				return result, errors.New("VK identity mismatch")
 			}
 			result.Nick, result.Email, result.Picture = profile.User.First, profile.User.Email, profile.User.Avatar
+			if s.Avatar {
+				result.vkAvatarToken = token.Access
+			}
 		}
 	} else {
 		opts := []oauth2.AuthCodeOption{oauth2.VerifierOption(verifier)}
