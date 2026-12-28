@@ -30,6 +30,25 @@ type replayFrame struct {
 	Lots   []replayLot `json:"lots"`
 }
 
+// Keep only parameters actually consumed by Apply. Client-supplied extras
+// must not influence alternative selection or persist arbitrary payloads.
+func recordedDecision(a game.Action) game.Action {
+	d := game.Action{Type: a.Type}
+	switch a.Type {
+	case "build", "sell", "mortgage", "redeem", "jump":
+		d.Index = a.Index
+	case "propose":
+		d.To, d.Give, d.Receive = a.To, a.Give, a.Receive
+	case "accept", "decline", "cancelTrade":
+		d.TradeID = a.TradeID
+	case "spin":
+		d.Bullets = a.Bullets
+	case "jackpot":
+		d.Faces = a.Faces
+	}
+	return d
+}
+
 func capture(ctx context.Context, tx *sql.Tx, g *game.State, actor *int, action string, at time.Time) error {
 	public := *g
 	public.Messages = nil

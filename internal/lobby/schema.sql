@@ -39,6 +39,19 @@ CREATE TABLE IF NOT EXISTS replay_frames (
  frame jsonb NOT NULL,
  PRIMARY KEY(room_id,version)
 );
+ALTER TABLE replay_frames ADD COLUMN IF NOT EXISTS decision jsonb;
+CREATE SEQUENCE IF NOT EXISTS replay_result_seq;
+CREATE TABLE IF NOT EXISTS replay_analysis (
+ room_id text NOT NULL,
+ version bigint NOT NULL,
+ algorithm text NOT NULL,
+ available_at timestamptz NOT NULL DEFAULT now(),
+ result jsonb,
+ result_id bigint,
+ PRIMARY KEY(room_id,version,algorithm),
+ FOREIGN KEY(room_id,version) REFERENCES replay_frames ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS analysis_pending ON replay_analysis(algorithm,available_at,version) WHERE result IS NULL;
 CREATE TABLE IF NOT EXISTS game_receipts (
  room_id text NOT NULL REFERENCES games,
  user_id bigint NOT NULL REFERENCES accounts,

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"monopoly/internal/accounts"
+	"monopoly/internal/analysis"
 	"monopoly/internal/game"
 )
 
@@ -202,6 +203,29 @@ func TestLobbyToGame(t *testing.T) {
 	}
 	call(2, "GET", "rooms/recent-start", nil, 204)
 	path := "tables/" + id
+	go api.liveOdds.run(ctx)
+	call(0, "POST", path+"/analysis", struct{}{}, 404)
+	watchCtx, stopWatch := context.WithTimeout(ctx, 8*time.Second)
+	defer stopWatch()
+	watchReq, _ := http.NewRequestWithContext(watchCtx, "GET", server.URL+"/api/v1/"+path+"/events?watch=1", nil)
+	watchReq.AddCookie(cookies[2])
+	watchResp, e := server.Client().Do(watchReq)
+	if e != nil {
+		t.Fatal(e)
+	}
+	sse := bufio.NewScanner(watchResp.Body)
+	found := false
+	for sse.Scan() {
+		if sse.Text() == "event: analysis" && sse.Scan() {
+			found = strings.Contains(sse.Text(), `"completed":128`) && strings.Contains(sse.Text(), `"version":1`)
+			break
+		}
+	}
+	watchResp.Body.Close()
+	stopWatch()
+	if !found {
+		t.Fatal("no spectator forecast", sse.Err())
+	}
 	call(0, "GET", path+"/replay", nil, 404)
 	var history []summary
 	if err = json.Unmarshal(call(1, "GET", "history/"+names[0], nil, 200), &history); err != nil || len(history) != 1 || history[0].Ended != nil || history[0].Replay {
@@ -248,6 +272,9 @@ func TestLobbyToGame(t *testing.T) {
 	read := func() view {
 		t.Helper()
 		for scanner.Scan() {
+			if scanner.Text() == "event: analysis" {
+				t.Fatal("player received spectator analysis")
+			}
 			if data, ok := strings.CutPrefix(scanner.Text(), "data: "); ok {
 				var v view
 				if err := json.Unmarshal([]byte(data), &v); err != nil {
@@ -303,6 +330,30 @@ func TestLobbyToGame(t *testing.T) {
 	}
 	call(2, "GET", path+"?watch=1", nil, 403)
 	call(2, "GET", path+"/replay", nil, 404)
+	call(2, "POST", path+"/analysis", struct{}{}, 404)
+	var report struct {
+		Ready, Total int
+		Cursor       int64
+		Frames       []frameEvaluation
+	}
+	if err = json.Unmarshal(call(0, "POST", path+"/analysis", map[string]int{"focus": 4}, 200), &report); err != nil || report.Total != 3 || report.Ready != 0 {
+		t.Fatal(err, report)
+	}
+	if err = api.computeFrame(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err = json.Unmarshal(call(0, "POST", path+"/analysis", struct{}{}, 200), &report); err != nil || report.Ready != 1 || len(report.Frames) != 1 || report.Frames[0].Version != 4 || report.Frames[0].Forecast == nil || report.Frames[0].Forecast.Teams[0].Share != 1 {
+		t.Fatal(err, report)
+	}
+	if err = api.computeFrame(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err = json.Unmarshal(call(1, "POST", path+"/analysis", map[string]int64{"after": report.Cursor}, 200), &report); err != nil || report.Ready != 2 || len(report.Frames) != 1 || report.Frames[0].Forecast == nil {
+		t.Fatal(err, report)
+	}
+	if data, _, e := CalibrationData(ctx, db, "regular", 1, 100, analysis.Config{Runs: 4}); e != nil || len(data) == 0 {
+		t.Fatal("calibration", e, len(data))
+	}
 	var frames []replayFrame
 	if err = json.Unmarshal(call(0, "GET", path+"/replay", nil, 200), &frames); err != nil || len(frames) != 3 || len(frames[0].Fields) != 40 || frames[1].Phase != "dice" || frames[2].Phase != "finished" {
 		t.Fatal("invalid replay", len(frames), err)

@@ -301,6 +301,11 @@ func (a *API) command(w http.ResponseWriter, r *http.Request, uid int64) error {
 	if err = save(ctx, tx, g, &i, c.Action.Type); err != nil {
 		return err
 	}
+	if !chat {
+		if _, err = tx.ExecContext(ctx, "UPDATE replay_frames SET decision=$3 WHERE room_id=$1 AND version=$2", id, g.Version, encode(recordedDecision(c.Action))); err != nil {
+			return err
+		}
+	}
 	if err = tx.Commit(); err != nil {
 		return err
 	}
@@ -324,6 +329,12 @@ func (a *API) stream(w http.ResponseWriter, r *http.Request, uid int64) error {
 		return denied
 	}
 	flush := http.NewResponseController(w)
+	var odds *liveJob
+	var ready <-chan struct{}
+	if i < 0 {
+		unwatch := a.liveOdds.watch(id)
+		defer unwatch()
+	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("X-Accel-Buffering", "no")
 	updates, unsubscribe := a.sub.subscribe(id)
@@ -367,6 +378,15 @@ func (a *API) stream(w http.ResponseWriter, r *http.Request, uid int64) error {
 				v.AccountID = uid
 				v.Viewers = viewers
 				_, err = fmt.Fprintf(w, "id: %d\nevent: state\ndata: %s\n\n", version, encode(v))
+				if i < 0 {
+					ready = nil
+					if g.Phase != "trade" && g.Phase != "dice" && g.Phase != "moving" {
+						odds = a.liveOdds.submit(g, now)
+						if odds != nil {
+							ready = odds.done
+						}
+					}
+				}
 			} else {
 				_, err = fmt.Fprintf(w, "event: heartbeat\ndata: %s\n\n", encode(map[string]any{"viewers": viewers}))
 			}
@@ -381,12 +401,24 @@ func (a *API) stream(w http.ResponseWriter, r *http.Request, uid int64) error {
 			ping = true
 		case <-updates:
 			ping = false
+		case <-ready:
+			ready = nil
+			ping = false
+			if odds.result != nil {
+				flush.SetWriteDeadline(time.Now().Add(10 * time.Second))
+				_, err = fmt.Fprintf(w, "event: analysis\ndata: %s\n\n", encode(map[string]any{"version": version, "forecast": odds.result}))
+				if err != nil || flush.Flush() != nil {
+					return nil
+				}
+			}
 		}
 	}
 }
 
 // Deadlines survive restarts. Multiple workers can safely claim distinct rows.
 func (a *API) Run(ctx context.Context) {
+	go a.liveOdds.run(ctx)
+	go a.runReplayAnalysis(ctx)
 	ticker := time.NewTicker(150 * time.Millisecond)
 	defer ticker.Stop()
 	for {

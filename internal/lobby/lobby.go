@@ -24,9 +24,10 @@ import (
 var schema string
 
 type API struct {
-	sub     subscriptions
-	db      *sql.DB
-	session func(*http.Request) (int64, error)
+	liveOdds *liveQueue
+	sub      subscriptions
+	db       *sql.DB
+	session  func(*http.Request) (int64, error)
 }
 type Settings struct {
 	ModeID      string `json:"modeId,omitempty"`
@@ -119,21 +120,22 @@ func New(ctx context.Context, db *sql.DB, session func(*http.Request) (int64, er
 	if err == nil {
 		err = fillMissingCodes(ctx, db)
 	}
-	return &API{db: db, session: session}, err
+	return &API{db: db, session: session, liveOdds: newLiveQueue()}, err
 }
 func (a *API) Routes(m *http.ServeMux) {
 	for pattern, fn := range map[string]endpoint{
-		"PUT /api/v1/matchmaking":           a.queue,
-		"POST /api/v1/matchmaking":          a.queue,
-		"DELETE /api/v1/matchmaking":        a.queue,
-		"GET /api/v1/matchmaking":           a.queue,
-		"GET /api/v1/tables":                a.live,
-		"GET /api/v1/history/{nick}":        a.history,
-		"GET /api/v1/tables/{room}/history": a.journal,
-		"GET /api/v1/tables/{room}/replay":  a.replay,
-		"GET /api/v1/leaderboard":           a.leaderboard,
-		"GET /api/v1/notifications":         a.alerts,
-		"GET /api/v1/rooms":                 a.rooms, "POST /api/v1/rooms": a.create,
+		"PUT /api/v1/matchmaking":             a.queue,
+		"POST /api/v1/matchmaking":            a.queue,
+		"DELETE /api/v1/matchmaking":          a.queue,
+		"GET /api/v1/matchmaking":             a.queue,
+		"GET /api/v1/tables":                  a.live,
+		"GET /api/v1/history/{nick}":          a.history,
+		"GET /api/v1/tables/{room}/history":   a.journal,
+		"GET /api/v1/tables/{room}/replay":    a.replay,
+		"POST /api/v1/tables/{room}/analysis": a.replayAnalysis,
+		"GET /api/v1/leaderboard":             a.leaderboard,
+		"GET /api/v1/notifications":           a.alerts,
+		"GET /api/v1/rooms":                   a.rooms, "POST /api/v1/rooms": a.create,
 		"GET /api/v1/rooms/recent-start":  a.recentStart,
 		"POST /api/v1/rooms/join-by-code": a.joinByCode,
 		"GET /api/v1/rooms/{room}":        a.room,
