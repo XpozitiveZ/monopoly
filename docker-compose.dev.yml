@@ -26,6 +26,9 @@ services:
     environment:
       APIMIRA_API_KEY: ${APIMIRA_API_KEY:-}
       APIMIRA_MODEL_IDS: ${APIMIRA_MODEL_IDS:-}
+      APIMIRA_DAILY_CALLS: ${APIMIRA_DAILY_CALLS:-2000}
+      APIMIRA_MATCH_CALLS: ${APIMIRA_MATCH_CALLS:-500}
+      APIMIRA_BOT_CALLS: ${APIMIRA_BOT_CALLS:-180}
       DATABASE_URL: "host=db port=5432 dbname=monopoly user=monopoly sslmode=disable"
       PGPASSWORD: ${DEV_POSTGRES_PASSWORD:-local-development-only}
       FRONTEND_ORIGIN: http://localhost
