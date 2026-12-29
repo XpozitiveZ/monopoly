@@ -603,6 +603,30 @@
         }
       }
     },
+    "/bots/models": {
+      "get": {
+        "operationId":"botModels","tags":["rooms"],"security":[{"session":[]}],
+        "summary":"Локальный бот и разрешённые модели ApiMira. Выбирать только available=true.",
+        "responses":{"200":{"description":"Каталог без ключа провайдера","content":{"application/json":{"schema":{"type":"array","items":{"type":"object","required":["id","name","provider","available"],"properties":{"id":{"type":"string"},"name":{"type":"string"},"provider":{"type":"string"},"available":{"type":"boolean"}}}}}}},"401":{"$ref":"#/components/responses/Error401"}}
+      }
+    },
+    "/rooms/{roomId}/bots": {
+      "post": {
+        "operationId":"addBot","tags":["rooms"],"security":[{"session":[]}],
+        "summary":"Добавить бота по месту без учёта разделителя команд. Только владелец до старта.",
+        "parameters":[{"name":"roomId","in":"path","required":true,"schema":{"type":"string"}}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["modelId","seat","revision"],"properties":{"modelId":{"type":"string","description":"Доступный идентификатор из /bots/models"},"seat":{"type":"integer","minimum":0,"maximum":4},"revision":{"type":"integer","minimum":1}}}}}},
+        "responses":{"200":{"description":"Комната после рассадки, включая возможный автостарт","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Room"}}}},"400":{"description":"Модель или место недоступны"},"401":{"$ref":"#/components/responses/Error401"},"403":{"description":"Не владелец"},"409":{"description":"Комната изменилась или место занято"}}
+      }
+    },
+    "/rooms/{roomId}/bots/{botId}": {
+      "delete": {
+        "operationId":"removeBot","tags":["rooms"],"security":[{"session":[]}],
+        "summary":"Убрать бота и уплотнить места в пределах его команды",
+        "parameters":[{"name":"roomId","in":"path","required":true,"schema":{"type":"string"}},{"name":"botId","in":"path","required":true,"schema":{"type":"string"}}],
+        "responses":{"200":{"description":"Обновлённая комната","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Room"}}}},"401":{"$ref":"#/components/responses/Error401"},"403":{"description":"Не владелец"},"409":{"description":"Бот удалён или игра уже началась"}}
+      }
+    },
     "/rooms": {
       "get": {
         "operationId": "getGamesFeed",
@@ -1866,6 +1890,8 @@
       "Member": {
         "type": "object",
         "properties": {
+          "botId": {"type":"string","description":"Идентификатор места бота до старта, вместо id аккаунта"},
+          "botModel": {"type":"string"},
           "nick": { "type": "string", "minLength": 2, "maxLength": 20 },
           "avatar": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
           "online": { "type": "boolean" },
@@ -1951,6 +1977,7 @@
       "Room": {
         "type": "object",
         "properties": {
+          "revision":{"type":"integer","minimum":1},
           "code": { "type":"string", "pattern":"^[A-Z0-9]{4}$", "description":"Только для участников ожидающей комнаты" },
           "mode": { "type": "integer", "default": 0 },
           "submode": { "type": "integer", "enum": [0, 1, 2, 4, 5, 6] },
@@ -2002,7 +2029,9 @@
       "TablePlayer": {
         "type": "object",
         "properties": {
-          "userId": { "type": "integer", "minimum": 0 },
+          "userId": { "type": "integer", "description":"Для ботов — отрицательный идентификатор внутри матча, без аккаунта" },
+          "botModel":{"type":"string"},
+          "lastOfferRound":{"type":"integer"},
           "name": { "type": "string" },
           "avatar": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
           "balance": { "type": "integer" },

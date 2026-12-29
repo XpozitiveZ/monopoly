@@ -173,11 +173,34 @@ const channels = computed(() =>
       : [
           'all',
           ...players.flatMap((p, i) =>
-            p.self || (p.status && p.status !== 'active') || blocked.value.includes(p.name)
+            p.self ||
+            p.botModel === 'local/go' ||
+            (p.status && p.status !== 'active') ||
+            blocked.value.includes(p.name)
               ? []
               : ['p' + i],
           ),
         ],
+)
+const chatInput = ref(null)
+function talk(i) {
+  close()
+  if (!teams.value) {
+    channel.value = 'p' + i
+  } else if (players[i].team === me.team) {
+    channel.value = 'team'
+  } else {
+    channel.value = 'all'
+    message.value = '@' + players[i].name + ': ' + message.value
+  }
+  chatInput.value?.focus()
+}
+const talksToAI = computed(
+  () =>
+    (channel.value.startsWith('p') && players[+channel.value.slice(1)]?.botModel) ||
+    (channel.value === 'team' &&
+      players.some((p) => p.team === me.team && p.botModel && p.botModel !== 'local/go')) ||
+    message.value.startsWith('@Бот '),
 )
 function changeChannel() {
   const list = channels.value
@@ -357,6 +380,7 @@ onUnmounted(() => {
       :style="{ transform: 'scale(' + scale + ')', width: self === -1 ? '973px' : undefined }"
     >
       <WinMeter
+        :finished="game.phase === 'finished'"
         v-if="self === -1"
         :players="players"
         :teams="game.teams"
@@ -378,6 +402,7 @@ onUnmounted(() => {
           :game="game"
           :blocked="blocked"
           @contract="contract"
+          @talk="talk"
           @block="block"
           @ignore="ignore"
           :active="selection?.player"
@@ -792,8 +817,14 @@ onUnmounted(() => {
               <div class="_input">
                 <input
                   v-model="message"
+                  ref="chatInput"
                   maxlength="200"
-                  placeholder="Введите сообщение"
+                  :placeholder="talksToAI ? 'Сообщение для ИИ · ApiMira' : 'Введите сообщение'"
+                  :title="
+                    talksToAI
+                      ? 'Сообщение передаётся модели через ApiMira. Не отправляйте личные данные.'
+                      : ''
+                  "
                   @keydown.enter.prevent="send"
                   @keydown.tab.prevent="changeChannel"
                 />

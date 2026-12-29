@@ -1,4 +1,5 @@
 <script setup>
+import { botName } from '@/botModels'
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
@@ -9,7 +10,7 @@ const props = defineProps({
   game: Object,
   blocked: Array,
 })
-const emit = defineEmits(['select', 'surrender', 'contract', 'block', 'ignore'])
+const emit = defineEmits(['select', 'surrender', 'contract', 'talk', 'block', 'ignore'])
 
 const action = ref('')
 watch(
@@ -65,12 +66,12 @@ const alert = computed(() => props.game.seconds <= 10)
           </div>
           <div class="table-body-players-card-body-nick">
             <div class="_nick">
-              <div>{{ player.name }}</div>
+              <div :title="botName(player.botModel)">{{ player.name }}</div>
             </div>
             <div v-if="player.ignored" class="_ignore" title="Игнорируется"></div>
           </div>
           <div v-if="player.status && player.status !== 'active'" class="out">
-            {{ '$'.repeat(4) }} <small v-if="player.connected">Наблюдает</small>
+            {{ '$'.repeat(4) }} <small v-if="player.connected && !player.botModel">Наблюдает</small>
           </div>
           <div v-else class="table-body-players-card-body-money">
             {{ player.balance.toLocaleString('en-US') }}
@@ -106,7 +107,21 @@ const alert = computed(() => props.game.seconds <= 10)
             >
               Договор
             </button>
+            <button
+              v-if="
+                player.botModel &&
+                player.botModel !== 'local/go' &&
+                player.status === 'active' &&
+                game.self >= 0 &&
+                players[game.self]?.status === 'active' &&
+                game.phase !== 'finished'
+              "
+              @click="emit('talk', i)"
+            >
+              Обсудить договор
+            </button>
             <RouterLink
+              v-if="!player.botModel"
               class="_profile"
               :to="{ name: 'profile', params: { username: player.name } }"
               target="_blank"
@@ -126,7 +141,7 @@ const alert = computed(() => props.game.seconds <= 10)
             <button v-else-if="player.self" class="_leave" @click="action = 'Сдаться'">
               Сдаться
             </button>
-            <template v-else>
+            <template v-else-if="!player.botModel">
               <button class="_ignore" @click="$emit('ignore', i)">
                 {{ player.ignored ? 'Не игнорировать' : 'Игнорировать' }}
               </button>

@@ -5,6 +5,7 @@ const props = defineProps({
   forecast: Object,
   teams: Boolean,
   unavailable: Boolean,
+  finished: Boolean,
 })
 const colors = ['#e87c7e', '#6dc1ef', '#a3da83', '#c6a1ec', '#e5b472']
 const show = ref(false)
@@ -16,9 +17,19 @@ const rows = computed(() => {
     .map((v, i) => i)
     .sort((a, b) => values[b] - rounded[b] - (values[a] - rounded[a]))
   for (const i of order.slice(0, 100 - rounded.reduce((a, b) => a + b, 0))) rounded[i]++
+  const active = parts.map((x) =>
+    props.players.some((p) => p.team === x.team && p.status === 'active'),
+  )
+  const ongoing = !props.finished && active.filter(Boolean).length > 1
   return parts.map((x, i) => ({
     ...x,
-    percent: rounded[i],
+    percent:
+      ongoing && active[i] && x.share < 0.01
+        ? '<1%'
+        : ongoing && x.share > 0.99
+          ? '>99%'
+          : Math.max(ongoing && active[i] ? 1 : 0, Math.min(ongoing ? 99 : 100, rounded[i])) + '%',
+    visible: ongoing ? active[i] : x.share > 0,
     color: colors[props.teams ? x.team * 2 : x.team],
     name: props.players
       .filter((p) => p.team === x.team)
@@ -28,7 +39,7 @@ const rows = computed(() => {
 })
 const label = computed(() =>
   rows.value.length
-    ? rows.value.map((r) => r.name + ' ' + r.percent + '%').join(', ')
+    ? rows.value.map((r) => r.name + ' ' + r.percent).join(', ')
     : props.unavailable
       ? 'Недостаточно данных'
       : 'Расчёт шансов…',
@@ -54,8 +65,12 @@ const label = computed(() =>
       <span
         v-for="r in rows"
         :key="r.team"
-        :style="{ height: r.share * 100 + '%', background: r.color }"
-        ><b v-if="r.share >= 0.06">{{ r.percent }}%</b></span
+        :style="{
+          height: r.share * 100 + '%',
+          minHeight: r.visible ? '26px' : '0',
+          background: r.color,
+        }"
+        ><b v-if="r.visible">{{ r.percent }}</b></span
       >
       <small v-if="!rows.length">{{ label }}</small>
     </button>
@@ -63,7 +78,7 @@ const label = computed(() =>
       <strong>Шансы на победу</strong>
       <div v-for="r in rows" :key="r.team" class="line">
         <i :style="{ background: r.color }"></i><span>{{ r.name }}</span
-        ><b>{{ r.percent }}%</b>
+        ><b>{{ r.percent }}</b>
       </div>
       <small v-if="forecast">Симуляций: {{ forecast.completed }} · прогноз</small>
       <small v-else>{{ label }}</small>
@@ -100,6 +115,7 @@ const label = computed(() =>
   place-items: center;
   overflow: hidden;
   color: #16222b;
+  flex-shrink: 1;
   transition: height 0.45s ease;
   font-size: 11px;
   font-variant-numeric: tabular-nums;

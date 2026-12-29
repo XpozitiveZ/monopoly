@@ -1,3 +1,4 @@
+import { botIcon } from '@/botModels'
 import { reactive, onUnmounted, markRaw } from 'vue'
 import { apiBase, request } from '@/mocks/api'
 import { corners } from '@/assets/board'
@@ -67,7 +68,10 @@ export function onlineTable(initial, key, replay = false) {
     if (!replay) remember(key, s).catch((e) => console.warn('Снимок не сохранён', e))
     for (const [i, p] of players.entries()) {
       game.players[i] ??= {}
-      Object.assign(game.players[i], p, { avatar: p.avatar || defaultAvatar, self: i === self })
+      Object.assign(game.players[i], p, {
+        avatar: p.botModel ? botIcon(p.botModel) : p.avatar || defaultAvatar,
+        self: i === self,
+      })
     }
     for (const [i, f] of fields.entries()) {
       game.fields[i] ??= {}

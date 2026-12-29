@@ -66,6 +66,7 @@ const chatHistory = ref(null)
 const { chat, chatCollapsed, layoutCollapsed, toggleChat } = useChatFold()
 
 const busy = ref(false)
+const savingRoom = ref(false)
 const error = ref('')
 const chatError = ref('')
 const selectedMode = computed(() => gameModes.find((mode) => mode.id === selectedModeId.value))
@@ -75,6 +76,15 @@ const waitingRooms = computed(() =>
 const currentSeats = computed(() => {
   const room = currentRoom.value
   if (!room) return []
+  if (apiBase && canEditRoom(room) && room.status === 'waiting' && !room.settings.teams) {
+    const occupied = room.players.filter((p) => !p.slot)
+    return [
+      ...occupied,
+      ...Array.from({ length: Math.max(0, roomForm.value.players - occupied.length) }, () => ({
+        slot: 'join',
+      })),
+    ]
+  }
   return apiBase || room.status === 'started'
     ? room.players
     : roomSeats(room.players, roomForm.value)
@@ -116,6 +126,8 @@ async function refresh() {
     const room = rooms.value.find((r) =>
       apiBase ? auth.user && r.players.some((p) => p.id === auth.user.id) : canEditRoom(r),
     )
+    if (previous && room?.id === previous.id && room.revision < previous.revision) return
+    if (savingRoom.value && previous && (!room || room.id !== previous.id)) return
     currentRoom.value = room ?? null
     if (room && room.id !== previous?.id) roomForm.value = { ...room.settings }
     networkError.value = ''
@@ -134,28 +146,70 @@ onUnmounted(() => {
   clearInterval(poll)
   clearTimeout(saveSettings)
 })
-watch(
-  roomForm,
-  () => {
-    const room = currentRoom.value
-    if (!apiBase || !room || !canEditRoom(room) || room.status !== 'waiting') return
-    clearTimeout(saveSettings)
-    if (Object.keys(room.settings).every((key) => room.settings[key] === roomForm.value[key]))
-      return
-    saveSettings = setTimeout(async () => {
-      try {
-        const result = await request('/rooms/' + room.id, roomForm.value, 'PUT')
-        if (currentRoom.value?.id === room.id) currentRoom.value = result
-        if (result.status === 'started' && !disposed)
-          router.push({ name: 'game', params: { roomId: room.id } })
-        error.value = ''
-      } catch (e) {
-        error.value = e.message
-      }
-    }, 350)
-  },
-  { deep: true },
-)
+let inFlight = false
+function changed(room) {
+  return Object.keys(room.settings).some((k) => room.settings[k] !== roomForm.value[k])
+}
+async function syncSettings() {
+  if (inFlight || disposed) return
+  const room = currentRoom.value
+  if (!room || !canEditRoom(room) || room.status !== 'waiting' || !changed(room)) {
+    savingRoom.value = false
+    return
+  }
+  inFlight = true
+  const sent = { ...roomForm.value }
+  try {
+    const result = await request('/rooms/' + room.id, sent, 'PUT')
+    if (disposed || currentRoom.value?.id !== room.id) return
+    if (result.revision >= currentRoom.value.revision) currentRoom.value = result
+    if (result.status === 'started') router.push({ name: 'game', params: { roomId: room.id } })
+    error.value = ''
+  } catch (e) {
+    if (currentRoom.value?.id === room.id) {
+      error.value = e.message
+      if (Object.keys(sent).every((k) => sent[k] === roomForm.value[k]))
+        roomForm.value = { ...currentRoom.value.settings }
+    }
+  } finally {
+    inFlight = false
+    scheduleSettings()
+  }
+}
+function scheduleSettings() {
+  clearTimeout(saveSettings)
+  const room = currentRoom.value
+  savingRoom.value = !!(
+    apiBase &&
+    !disposed &&
+    room &&
+    canEditRoom(room) &&
+    room.status === 'waiting' &&
+    (inFlight || changed(room))
+  )
+  if (savingRoom.value && !inFlight) saveSettings = setTimeout(syncSettings, 180)
+}
+watch(roomForm, scheduleSettings, { deep: true })
+async function changeBot(input, remove = false) {
+  const room = currentRoom.value
+  if (!room || busy.value || savingRoom.value || !canEditRoom(room)) return
+  busy.value = true
+  error.value = ''
+  try {
+    const path = '/rooms/' + room.id + '/bots'
+    const updated = remove
+      ? await request(path + '/' + encodeURIComponent(input), undefined, 'DELETE')
+      : await request(path, { ...input, revision: room.revision })
+    if (disposed) return
+    currentRoom.value = updated
+    rooms.value = rooms.value.map((r) => (r.id === updated.id ? updated : r))
+    if (updated.status === 'started') router.push({ name: 'game', params: { roomId: updated.id } })
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    busy.value = false
+  }
+}
 async function join(room, seat, code) {
   if (!apiBase || busy.value || currentRoom.value) return
   if (!auth.user)
@@ -287,7 +341,7 @@ function startRoomSetup() {
 }
 
 async function startCurrentRoom() {
-  if (!currentRoom.value || busy.value) return
+  if (!currentRoom.value || busy.value || savingRoom.value) return
   busy.value = true
   error.value = ''
   try {
@@ -596,7 +650,19 @@ function modifierClass(flag) {
                     ></div>
                   </div>
                 </div>
-                <GameRoomMembers :players="currentSeats" own />
+                <GameRoomMembers
+                  :players="currentSeats"
+                  own
+                  :busy="busy || savingRoom"
+                  :editable="
+                    !!apiBase &&
+                    canEditRoom(room) &&
+                    room.status === 'waiting' &&
+                    room.modeId !== 'competitive'
+                  "
+                  @add-bot="changeBot($event)"
+                  @remove-bot="changeBot($event, true)"
+                />
               </div>
 
               <p v-if="room.status === 'started'" class="paragraph" role="status">
@@ -653,7 +719,10 @@ function modifierClass(flag) {
                             class="stepper-btn"
                             type="button"
                             aria-label="Уменьшить число игроков"
-                            :disabled="roomForm.players <= 2"
+                            :disabled="
+                              roomForm.players <=
+                              Math.max(2, currentSeats.filter((p) => !p.slot).length)
+                            "
                             @click="roomForm.players -= 1"
                           ></button>
                           <div class="stepper-val">{{ roomForm.players }}</div>
@@ -731,7 +800,7 @@ function modifierClass(flag) {
                     <button
                       class="btn btn-ok mode-launch"
                       type="button"
-                      :disabled="busy"
+                      :disabled="busy || savingRoom"
                       @click="startCurrentRoom"
                     >
                       Запустить
