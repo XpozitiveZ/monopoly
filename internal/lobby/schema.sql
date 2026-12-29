@@ -20,6 +20,18 @@ CREATE TABLE IF NOT EXISTS seats (
  user_id bigint NOT NULL UNIQUE REFERENCES accounts,
  PRIMARY KEY(room_id,seat)
 );
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS revision bigint NOT NULL DEFAULT 1;
+ALTER TABLE seats ALTER COLUMN user_id DROP NOT NULL;
+ALTER TABLE seats ADD COLUMN IF NOT EXISTS bot_id text UNIQUE;
+ALTER TABLE seats ADD COLUMN IF NOT EXISTS bot_model text;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid='seats'::regclass AND conname='seat_occupant') THEN
+  ALTER TABLE seats ADD CONSTRAINT seat_occupant CHECK (
+   (user_id IS NOT NULL AND bot_id IS NULL AND bot_model IS NULL) OR
+   (user_id IS NULL AND bot_id IS NOT NULL AND bot_model IS NOT NULL)
+  );
+ END IF;
+END $$;
 CREATE TABLE IF NOT EXISTS lobby_messages (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  user_id bigint NOT NULL REFERENCES accounts,
@@ -33,6 +45,34 @@ CREATE TABLE IF NOT EXISTS games (
  next_check timestamptz
 );
 CREATE INDEX IF NOT EXISTS active_game_checks ON games(next_check) WHERE next_check IS NOT NULL;
+ALTER TABLE games ADD COLUMN IF NOT EXISTS bot_ticket text;
+CREATE TABLE IF NOT EXISTS bot_quotes (
+ room_id text NOT NULL REFERENCES games ON DELETE CASCADE,
+ seat int NOT NULL,
+ partner int NOT NULL,
+ terms jsonb NOT NULL,
+ valid_round int NOT NULL,
+ PRIMARY KEY(room_id,seat,partner)
+);
+CREATE TABLE IF NOT EXISTS bot_memory (
+ room_id text NOT NULL REFERENCES games ON DELETE CASCADE,
+ seat int NOT NULL,
+ note text NOT NULL,
+ PRIMARY KEY(room_id,seat)
+);
+CREATE TABLE IF NOT EXISTS bot_calls (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ room_id text NOT NULL REFERENCES games ON DELETE CASCADE,
+ seat int NOT NULL,
+ model text NOT NULL,
+ chat boolean NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ input_tokens integer NOT NULL DEFAULT 0,
+ output_tokens integer NOT NULL DEFAULT 0,
+ status text NOT NULL DEFAULT 'pending'
+);
+CREATE INDEX IF NOT EXISTS bot_calls_daily ON bot_calls(created_at);
+CREATE INDEX IF NOT EXISTS bot_calls_room ON bot_calls(room_id,seat,created_at);
 CREATE TABLE IF NOT EXISTS replay_frames (
  room_id text NOT NULL REFERENCES games ON DELETE CASCADE,
  version bigint NOT NULL,

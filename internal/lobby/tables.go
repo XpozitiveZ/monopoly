@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"monopoly/internal/botai"
 	"monopoly/internal/game"
 	"monopoly/internal/httpx"
 )
@@ -168,6 +169,12 @@ func save(ctx context.Context, tx *sql.Tx, g *game.State, actor *int, action str
 	}
 	var check *time.Time
 	if g.Phase == "finished" {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM bot_quotes WHERE room_id=$1", g.Room); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM bot_memory WHERE room_id=$1", g.Room); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, "UPDATE rooms SET status='finished' WHERE id=$1", g.Room); err != nil {
 			return err
 		}
@@ -176,19 +183,22 @@ func save(ctx context.Context, tx *sql.Tx, g *game.State, actor *int, action str
 		}
 	} else {
 		for _, p := range g.Players {
-			if p.Status != "active" {
+			if p.Status != "active" && p.BotModel == "" {
 				if _, err := tx.ExecContext(ctx, "DELETE FROM seats WHERE room_id=$1 AND user_id=$2", g.Room, p.ID); err != nil {
 					return err
 				}
 			}
 		}
 		next := time.Now().Add(2 * time.Second)
+		if botTurn(g) {
+			next = time.Now().Add(900 * time.Millisecond)
+		}
 		if due := g.NextDeadline(); due != nil && due.Before(next) {
 			next = *due
 		}
 		check = &next
 	}
-	_, err := tx.ExecContext(ctx, "UPDATE games SET state=$2,version=$3,next_check=CASE WHEN $4::timestamptz IS NULL THEN NULL ELSE least(next_check,$4) END WHERE room_id=$1", g.Room, encode(g), g.Version, check)
+	_, err := tx.ExecContext(ctx, "UPDATE games SET state=$2,version=$3,next_check=CASE WHEN $5 AND bot_ticket IS NOT NULL THEN next_check WHEN $5 THEN least(next_check,$4::timestamptz) ELSE $4 END, bot_ticket=CASE WHEN $5 THEN bot_ticket END WHERE room_id=$1", g.Room, encode(g), g.Version, check, action == "")
 	if err == nil {
 		_, err = tx.ExecContext(ctx, "SELECT pg_notify('table_changed',$1)", g.Room)
 	}
@@ -298,23 +308,39 @@ func (a *API) command(w http.ResponseWriter, r *http.Request, uid int64) error {
 			return problem{409, err.Error()}
 		}
 	}
-	if err = save(ctx, tx, g, &i, c.Action.Type); err != nil {
-		return err
+	if chat {
+		err = save(ctx, tx, g, &i, "")
+	} else {
+		err = saveDecision(ctx, tx, g, i, c.Action)
 	}
-	if !chat {
-		if _, err = tx.ExecContext(ctx, "UPDATE replay_frames SET decision=$3 WHERE room_id=$1 AND version=$2", id, g.Version, encode(recordedDecision(c.Action))); err != nil {
-			return err
-		}
+	if err != nil {
+		return err
 	}
 	if err = tx.Commit(); err != nil {
 		return err
 	}
 	if chat {
-		httpx.JSON(w, 201, g.Messages[len(g.Messages)-1])
+		msg := g.Messages[len(g.Messages)-1]
+		if target := botai.Recipient(g, msg); target >= 0 && g.Phase != "finished" {
+			select {
+			case a.chatJobs <- chatJob{id, target, botai.Line{From: i, To: target, Channel: msg.Channel, Text: msg.Text}}:
+			default:
+			}
+		}
+		httpx.JSON(w, 201, msg)
 	} else {
 		httpx.JSON(w, 200, project(g, i))
 	}
 	return nil
+}
+
+// Human and bot commands use the same history and replay pipeline.
+func saveDecision(ctx context.Context, tx *sql.Tx, g *game.State, i int, action game.Action) error {
+	if err := save(ctx, tx, g, &i, action.Type); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, "UPDATE replay_frames SET decision=$3 WHERE room_id=$1 AND version=$2", g.Room, g.Version, encode(recordedDecision(action)))
+	return err
 }
 
 // SSE sends the latest committed version, not a backlog of stale actions.
@@ -417,6 +443,9 @@ func (a *API) stream(w http.ResponseWriter, r *http.Request, uid int64) error {
 
 // Deadlines survive restarts. Multiple workers can safely claim distinct rows.
 func (a *API) Run(ctx context.Context) {
+	for range 2 {
+		go a.chatWorker(ctx)
+	}
 	go a.liveOdds.run(ctx)
 	go a.runReplayAnalysis(ctx)
 	ticker := time.NewTicker(150 * time.Millisecond)
@@ -446,8 +475,9 @@ func (a *API) check(ctx context.Context) error {
 	}
 	defer tx.Rollback()
 	var raw []byte
-	err = tx.QueryRowContext(ctx, `SELECT state FROM games WHERE next_check<=now()
- ORDER BY next_check LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&raw)
+	var ticket string
+	err = tx.QueryRowContext(ctx, `SELECT state,coalesce(bot_ticket,'') FROM games WHERE next_check<=now()
+ ORDER BY next_check LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&raw, &ticket)
 	if err != nil {
 		return err
 	}
@@ -456,7 +486,8 @@ func (a *API) check(ctx context.Context) error {
 		return err
 	}
 	now := time.Now().UTC()
-	changed := g.Expire(now)
+	expired := g.Expire(now)
+	changed := expired
 	if now.Sub(g.Started) >= 12*time.Second && g.Phase != "finished" {
 		rows, e := tx.QueryContext(ctx, "SELECT user_id FROM presence WHERE room_id=$1 AND seen_at>now()-interval '12 seconds'", g.Room)
 		if e != nil {
@@ -475,13 +506,23 @@ func (a *API) check(ctx context.Context) error {
 			return e
 		}
 		for i, p := range g.Players {
+			if p.BotModel != "" {
+				continue
+			}
 			if online[p.ID] != p.Connected {
 				g.Connect(i, online[p.ID], now)
 				changed = true
 			}
 		}
 	}
-	if changed {
+	if !expired && botTurn(&g) {
+		if ticket == "" && !changed && g.Players[g.Actor()].BotModel != localModel {
+			if started, e := a.beginDecision(ctx, tx, &g, now); started || e != nil {
+				return e
+			}
+		}
+		err = playBot(ctx, tx, &g, now)
+	} else if changed {
 		err = save(ctx, tx, &g, nil, "automatic")
 	} else {
 		_, err = tx.ExecContext(ctx, "UPDATE games SET next_check=least(now()+interval '2 seconds',$2::timestamptz) WHERE room_id=$1", g.Room, g.NextDeadline())

@@ -114,7 +114,7 @@ func (a *API) queue(w http.ResponseWriter, r *http.Request, uid int64) error {
 	if n != settings.Players {
 		return conflict
 	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO seats VALUES($1,0,$2),($1,1,$3),($1,2,$4),($1,3,$5)", id, people[0].ID, people[1].ID, people[2].ID, people[3].ID); err != nil {
+	if _, err = tx.ExecContext(ctx, "INSERT INTO seats(room_id,seat,user_id) VALUES($1,0,$2),($1,1,$3),($1,2,$4),($1,3,$5)", id, people[0].ID, people[1].ID, people[2].ID, people[3].ID); err != nil {
 		return err
 	}
 	g := game.New(id, people, false, true, 0, settings.TurnSeconds, time.Now().UTC())

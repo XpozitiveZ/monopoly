@@ -16,11 +16,13 @@ import (
 var board []byte
 
 type Player struct {
-	Sold     bool `json:"sold"`
-	Skip     bool `json:"skip"`
-	Reverse  bool `json:"reverse"`
-	Discount int  `json:"discount"`
-	Shield   int  `json:"shield"`
+	BotModel       string `json:"botModel,omitempty"`
+	LastOfferRound int    `json:"lastOfferRound,omitempty"`
+	Sold           bool   `json:"sold"`
+	Skip           bool   `json:"skip"`
+	Reverse        bool   `json:"reverse"`
+	Discount       int    `json:"discount"`
+	Shield         int    `json:"shield"`
 
 	Bail        bool    `json:"bail"`
 	PeakCapital int     `json:"peakCapital"`

@@ -17,7 +17,7 @@ func CalibrationData(ctx context.Context, db *sql.DB, mode string, round, limit 
  JOIN LATERAL (SELECT frame FROM replay_frames WHERE room_id=r.id
  AND frame->>'phase'='roll' AND (frame->>'round')::int=$2 ORDER BY version LIMIT 1) x ON true
  WHERE r.status='finished' AND g.state->>'modeId'=$1
- AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(g.state->'players') p WHERE p->>'name' ~* '^demo[0-9]+$')
+ AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(g.state->'players') p WHERE p->>'name' ~* '^demo[0-9]+$' OR p->>'botModel' IS NOT NULL)
  ORDER BY r.created_at,r.id LIMIT $3`, mode, round, limit)
 	if err != nil {
 		return nil, 0, err

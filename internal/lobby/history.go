@@ -29,6 +29,9 @@ func record(ctx context.Context, tx *sql.Tx, g *game.State, actor *int, action s
 	}
 	var inserted int64
 	for _, p := range g.Players {
+		if p.BotModel != "" {
+			continue
+		}
 		res, err := tx.ExecContext(ctx, `INSERT INTO match_results(room_id,user_id,finished_at,won,capital,score)
   VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, g.Room, p.ID, g.Ended, g.Won(p.Team), p.PeakCapital, p.Score)
 		if err != nil {

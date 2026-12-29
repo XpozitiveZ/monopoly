@@ -11,11 +11,13 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/lib/pq"
+	"monopoly/internal/botai"
 	"monopoly/internal/game"
 	"monopoly/internal/httpx"
 )
@@ -24,6 +26,9 @@ import (
 var schema string
 
 type API struct {
+	ai       *botai.Client
+	aiSlots  chan struct{}
+	chatJobs chan chatJob
 	liveOdds *liveQueue
 	sub      subscriptions
 	db       *sql.DB
@@ -75,13 +80,16 @@ func (s Settings) validate() error {
 }
 
 type Member struct {
-	Avatar *string `json:"avatar,omitempty"`
-	ID     int64   `json:"id,omitempty"`
-	Nick   string  `json:"nick,omitempty"`
-	Online bool    `json:"online,omitempty"`
-	Slot   string  `json:"slot,omitempty"`
+	BotID    string  `json:"botId,omitempty"`
+	BotModel string  `json:"botModel,omitempty"`
+	Avatar   *string `json:"avatar,omitempty"`
+	ID       int64   `json:"id,omitempty"`
+	Nick     string  `json:"nick,omitempty"`
+	Online   bool    `json:"online,omitempty"`
+	Slot     string  `json:"slot,omitempty"`
 }
 type Room struct {
+	Revision int64    `json:"revision"`
 	Code     string   `json:"code,omitempty"`
 	ModeID   string   `json:"modeId"`
 	ID       string   `json:"id"`
@@ -120,22 +128,25 @@ func New(ctx context.Context, db *sql.DB, session func(*http.Request) (int64, er
 	if err == nil {
 		err = fillMissingCodes(ctx, db)
 	}
-	return &API{db: db, session: session, liveOdds: newLiveQueue()}, err
+	return &API{db: db, session: session, liveOdds: newLiveQueue(), ai: botai.New(os.Getenv("APIMIRA_API_KEY")), aiSlots: make(chan struct{}, 4), chatJobs: make(chan chatJob, 24)}, err
 }
 func (a *API) Routes(m *http.ServeMux) {
 	for pattern, fn := range map[string]endpoint{
-		"PUT /api/v1/matchmaking":             a.queue,
-		"POST /api/v1/matchmaking":            a.queue,
-		"DELETE /api/v1/matchmaking":          a.queue,
-		"GET /api/v1/matchmaking":             a.queue,
-		"GET /api/v1/tables":                  a.live,
-		"GET /api/v1/history/{nick}":          a.history,
-		"GET /api/v1/tables/{room}/history":   a.journal,
-		"GET /api/v1/tables/{room}/replay":    a.replay,
-		"POST /api/v1/tables/{room}/analysis": a.replayAnalysis,
-		"GET /api/v1/leaderboard":             a.leaderboard,
-		"GET /api/v1/notifications":           a.alerts,
-		"GET /api/v1/rooms":                   a.rooms, "POST /api/v1/rooms": a.create,
+		"GET /api/v1/bots/models":                a.botModels,
+		"POST /api/v1/rooms/{room}/bots":         a.change,
+		"DELETE /api/v1/rooms/{room}/bots/{bot}": a.change,
+		"PUT /api/v1/matchmaking":                a.queue,
+		"POST /api/v1/matchmaking":               a.queue,
+		"DELETE /api/v1/matchmaking":             a.queue,
+		"GET /api/v1/matchmaking":                a.queue,
+		"GET /api/v1/tables":                     a.live,
+		"GET /api/v1/history/{nick}":             a.history,
+		"GET /api/v1/tables/{room}/history":      a.journal,
+		"GET /api/v1/tables/{room}/replay":       a.replay,
+		"POST /api/v1/tables/{room}/analysis":    a.replayAnalysis,
+		"GET /api/v1/leaderboard":                a.leaderboard,
+		"GET /api/v1/notifications":              a.alerts,
+		"GET /api/v1/rooms":                      a.rooms, "POST /api/v1/rooms": a.create,
 		"GET /api/v1/rooms/recent-start":  a.recentStart,
 		"POST /api/v1/rooms/join-by-code": a.joinByCode,
 		"GET /api/v1/rooms/{room}":        a.room,
@@ -186,17 +197,17 @@ func encode(v any) string {
 	return string(b)
 }
 
-const selectRooms = `SELECT r.id,r.owner_id,r.status,r.settings,coalesce((SELECT code FROM room_codes WHERE room_id=r.id),''),
- (SELECT coalesce(jsonb_object_agg(s.seat,jsonb_build_object('id',s.user_id,'nick',a.nick,'avatar',a.avatar,'online',
+const selectRooms = `SELECT r.id,r.owner_id,r.status,r.settings,r.revision,coalesce((SELECT code FROM room_codes WHERE room_id=r.id),''),
+ (SELECT coalesce(jsonb_object_agg(s.seat,jsonb_build_object('id',s.user_id,'nick',a.nick,'avatar',a.avatar,'botId',s.bot_id,'botModel',s.bot_model,'online',
  EXISTS(SELECT 1 FROM presence p WHERE p.user_id=s.user_id AND p.room_id IN ('',r.id) AND p.seen_at>now()-interval '12 seconds'))),'{}')
- FROM seats s JOIN account_cards a ON s.user_id=a.id WHERE s.room_id=r.id) FROM rooms r `
+ FROM seats s LEFT JOIN account_cards a ON s.user_id=a.id WHERE s.room_id=r.id) FROM rooms r `
 
 type scanner interface{ Scan(...any) error }
 
 func readRoom(row scanner) (Room, error) {
 	var room Room
 	var settings, players []byte
-	if err := row.Scan(&room.ID, &room.Owner, &room.Status, &settings, &room.Code, &players); err != nil {
+	if err := row.Scan(&room.ID, &room.Owner, &room.Status, &settings, &room.Revision, &room.Code, &players); err != nil {
 		return room, err
 	}
 	room.Settings.TurnSeconds = game.DefaultTurnSeconds
@@ -225,6 +236,9 @@ func readRoom(row scanner) (Room, error) {
 			room.Players = append(room.Players, Member{Slot: "vs"})
 		}
 		p, ok := seats[i]
+		if p.BotID != "" {
+			p.Nick = fmt.Sprintf("Бот %d", i+1)
+		}
 		if !ok {
 			p.Slot = "join"
 		}
@@ -336,7 +350,7 @@ func (a *API) create(w http.ResponseWriter, r *http.Request, uid int64) error {
 	if err = assignCode(ctx, tx, id); err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO seats VALUES($1,0,$2)", id, uid); err != nil {
+	if _, err = tx.ExecContext(ctx, "INSERT INTO seats(room_id,seat,user_id) VALUES($1,0,$2)", id, uid); err != nil {
 		return err
 	}
 	room, err := readRoom(tx.QueryRowContext(ctx, selectRooms+"WHERE id=$1", id))
@@ -381,7 +395,13 @@ func (a *API) changeRoom(w http.ResponseWriter, r *http.Request, uid int64, code
 		return err
 	}
 	start := strings.HasSuffix(r.URL.Path, "/start")
+	botEdit := r.PathValue("bot") != "" || strings.HasSuffix(r.URL.Path, "/bots")
 	switch {
+	case botEdit:
+		if owner != uid || room.ModeID == "competitive" {
+			return denied
+		}
+		err = a.editBot(w, r, tx, room)
 	case code != "" || strings.HasSuffix(r.URL.Path, "/join"):
 		var req struct{ Seat *int }
 		if code != "" {
@@ -405,7 +425,7 @@ func (a *API) changeRoom(w http.ResponseWriter, r *http.Request, uid int64, code
 		if _, err = tx.ExecContext(ctx, "DELETE FROM matchmaking WHERE user_id=$1", uid); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO seats VALUES($1,$2,$3)", id, *req.Seat, uid)
+		_, err = tx.ExecContext(ctx, "INSERT INTO seats(room_id,seat,user_id) VALUES($1,$2,$3)", id, *req.Seat, uid)
 	case strings.HasSuffix(r.URL.Path, "/leave"):
 		if owner == uid {
 			return denied
@@ -430,7 +450,7 @@ func (a *API) changeRoom(w http.ResponseWriter, r *http.Request, uid int64, code
 			return err
 		}
 		for i, p := range room.Players {
-			if !s.Teams && i >= s.Players && p.ID != 0 {
+			if !s.Teams && i >= s.Players && (p.ID != 0 || p.BotID != "") {
 				return conflict
 			}
 		}
@@ -439,7 +459,15 @@ func (a *API) changeRoom(w http.ResponseWriter, r *http.Request, uid int64, code
 	if err != nil {
 		return err
 	}
-	if r.Method == "DELETE" || strings.HasSuffix(r.URL.Path, "/leave") {
+	if r.Method != "DELETE" || botEdit {
+		if err = compactSeats(ctx, tx, room); err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, "UPDATE rooms SET revision=revision+1 WHERE id=$1", id); err != nil {
+			return err
+		}
+	}
+	if (r.Method == "DELETE" && !botEdit) || strings.HasSuffix(r.URL.Path, "/leave") {
 		if err = tx.Commit(); err != nil {
 			return err
 		}
@@ -452,7 +480,9 @@ func (a *API) changeRoom(w http.ResponseWriter, r *http.Request, uid int64, code
 	}
 	var people []game.Player
 	for _, p := range room.Players {
-		if p.ID != 0 {
+		if p.BotID != "" {
+			people = append(people, game.Player{ID: -int64(len(people) + 1), Name: p.Nick, BotModel: p.BotModel})
+		} else if p.ID != 0 {
 			people = append(people, game.Player{ID: p.ID, Name: p.Nick, Avatar: p.Avatar})
 		}
 	}

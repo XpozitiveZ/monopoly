@@ -8,7 +8,18 @@ import (
 	"monopoly/internal/game"
 )
 
-// These are forecasting assumptions, not extra rules or instructions to a bot.
+// LocalAction reuses the rollout policy only for the offline opponent.
+// Do not propose the same trade again immediately after a refusal.
+func LocalAction(g *game.State, now time.Time) game.Action {
+	return localAction(g, now, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())))
+}
+
+func localAction(g *game.State, now time.Time, r *rand.Rand) game.Action {
+	last := g.Players[g.Actor()].LastOfferRound
+	return choose(g, r, last == 0 || g.Round-last >= 3, now)
+}
+
+// These are forecasting assumptions, not extra rules or instructions to a model.
 func choose(g *game.State, r *rand.Rand, mayOffer bool, now time.Time) game.Action {
 	i := g.Actor()
 	p := g.Players[i]
