@@ -1,4 +1,5 @@
 <script setup>
+import ShareLink from '@/components/ShareLink.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { auth } from '@/stores/auth'
@@ -20,6 +21,10 @@ import {
 } from '@/mocks/games'
 
 const router = useRouter()
+const invite = computed(() => {
+  const value = router.currentRoute.value.query.invite
+  return typeof value === 'string' && /^[a-z0-9]{4}$/i.test(value) ? value.toUpperCase() : ''
+})
 const networkModes = {
   competitive: allModes.find((m) => m.id === 'competitive').description[0].text,
   regular: 'Классические правила игры.',
@@ -223,6 +228,7 @@ async function join(room, seat, code) {
     currentRoom.value = joined
     roomForm.value = { ...joined.settings }
     error.value = ''
+    if (code && invite.value && !disposed) await router.replace({ name: 'games' })
     if (joined.status === 'started' && !disposed)
       router.push({ name: 'game', params: { roomId: joined.id } })
   } catch (e) {
@@ -566,8 +572,12 @@ function modifierClass(flag) {
               >Ваша игра
               <code v-if="currentRoom.code" class="room-code" title="Код игры">{{
                 currentRoom.code
-              }}</code></span
-            >
+              }}</code>
+              <ShareLink
+                v-if="currentRoom.code"
+                label="Скопировать приглашение в игру"
+                :to="{ name: 'games', query: { invite: currentRoom.code } }"
+            /></span>
             <button
               v-if="!apiBase || currentRoom.status === 'waiting'"
               class="btn btn-ok _color-regular"
@@ -818,6 +828,7 @@ function modifierClass(flag) {
           <div class="title title-3 waiting-title">
             <span>Ожидают игры</span>
             <RoomCodeJoin
+              :invite="invite"
               v-if="apiBase && !currentRoom && !waitingForMatch"
               :busy="busy"
               :error="codeError"

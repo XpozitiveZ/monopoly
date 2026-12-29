@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GameLayout from '@/layouts/GameLayout.vue'
+import ShareLink from '@/components/ShareLink.vue'
 import MoveGrade from '@/components/MoveGrade.vue'
 import { request } from '@/mocks/api'
 
@@ -117,6 +118,32 @@ function toggle() {
   if (index.value === last.value) seek(0)
   playing.value = !playing.value
 }
+const speeds = [8, 4, 2, 1, 0.5]
+function shortcut(event) {
+  if (
+    !current.value ||
+    event.defaultPrevented ||
+    event.altKey ||
+    event.metaKey ||
+    event.target?.isContentEditable ||
+    event.target?.matches?.('textarea,input:not([type=range])')
+  )
+    return
+  const key = event.key
+  if (![' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) return
+  event.preventDefault()
+  if (key === ' ') {
+    if (!event.repeat) toggle()
+    return
+  }
+  if (key === 'ArrowUp' || key === 'ArrowDown') {
+    const next = speeds.indexOf(speed.value) + (key === 'ArrowUp' ? -1 : 1)
+    speed.value = speeds[Math.max(0, Math.min(speeds.length - 1, next))]
+    return
+  }
+  const steps = event.shiftKey ? 10 : event.ctrlKey ? 5 : 1
+  seek(index.value + (key === 'ArrowLeft' ? -steps : steps))
+}
 function exit() {
   if (window.history.state?.back) router.back()
   else router.replace('/games')
@@ -155,6 +182,7 @@ function animate(now) {
   raf = requestAnimationFrame(animate)
 }
 onMounted(async () => {
+  window.addEventListener('keydown', shortcut)
   try {
     const data = await request('/tables/' + encodeURIComponent(route.params.roomId) + '/replay')
     if (disposed) return
@@ -170,6 +198,7 @@ onMounted(async () => {
   }
 })
 onUnmounted(() => {
+  window.removeEventListener('keydown', shortcut)
   disposed = true
   clearTimeout(pollTimer)
   cancelAnimationFrame(raf)
@@ -195,7 +224,7 @@ onUnmounted(() => {
           ><MoveGrade
             v-if="analysis[current.version]?.review"
             :review="analysis[current.version].review"
-          /><span>{{ caption }}</span
+          /><span class="caption-text">{{ caption }}</span
           ><small v-if="done < frames.length">Анализ {{ done }}/{{ frames.length }}</small
           ><small>{{ index + 1 }} / {{ frames.length }}</small>
         </div>
@@ -222,8 +251,12 @@ onUnmounted(() => {
             ❯
           </button>
           <select v-model="speed" aria-label="Скорость">
-            <option v-for="n in [0.5, 1, 2, 4, 8]" :key="n" :value="n">{{ n }}×</option>
+            <option v-for="n in speeds" :key="n" :value="n">{{ n }}×</option>
           </select>
+          <ShareLink
+            label="Скопировать ссылку на повтор"
+            :to="{ name: 'replay', params: { roomId: current.roomId } }"
+          />
           <button @click="exit">Выйти</button>
         </div>
       </template>
@@ -260,7 +293,7 @@ onUnmounted(() => {
   justify-content: center;
   white-space: nowrap;
 }
-.caption span {
+.caption-text {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -274,7 +307,7 @@ input {
   accent-color: #37bc9d;
   cursor: pointer;
 }
-button,
+.buttons > button:not(.share-link),
 select {
   height: 34px;
   background: #364149;

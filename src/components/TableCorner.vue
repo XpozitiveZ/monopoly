@@ -205,6 +205,7 @@ onUnmounted(() => emit('highlight', null))
         </div>
       </template>
     </template>
+    <button v-if="mine && revealed" class="primary" @click="act('dismissWheel')">Продолжить</button>
     <p v-if="!mine && !result && game.phase !== 'portal'">
       Ходит {{ game.players[game.turn].name }}
     </p>

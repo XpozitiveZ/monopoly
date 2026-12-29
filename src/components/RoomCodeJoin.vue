@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
-const props = defineProps({ disabled: Boolean, busy: Boolean, error: String })
+const props = defineProps({ invite: String, disabled: Boolean, busy: Boolean, error: String })
 const emit = defineEmits(['join', 'clear'])
 const expanded = ref(false)
 const root = ref(null)
@@ -41,6 +41,16 @@ function normalize(value) {
     .toUpperCase()
     .slice(0, 4)
 }
+watch(
+  () => props.invite,
+  (value) => {
+    if (!value) return
+    code.value = normalize(value)
+    caret.value = code.value.length
+    open()
+  },
+  { immediate: true },
+)
 function update(event) {
   const el = event.target
   const pos = normalize(el.value.slice(0, el.selectionStart)).length
@@ -75,6 +85,7 @@ function submit() {
       <label class="digits" :class="{ invalid: error || incomplete }">
         <input
           ref="field"
+          :value="code"
           aria-label="Код игры"
           autocomplete="off"
           autocapitalize="characters"

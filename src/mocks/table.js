@@ -40,6 +40,7 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
   let turns = 0
   let doubles = 0
   let extra = false
+  const built = reactive(new Set())
   const current = () => players[game.turn]
   const group = (f) => fields.filter((other) => other.group === f.group)
   const complete = (f) =>
@@ -61,7 +62,7 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
     log(text, self, channel, recipients)
   }
   function phase(name, delay = Infinity) {
-    if (['roll', 'buy', 'rent'].includes(name)) {
+    if (['roll', 'buy', 'rent', 'debt'].includes(name)) {
       game.seconds = turnSeconds
       deadline = Date.now() + turnSeconds * 1000
     }
@@ -69,6 +70,7 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
     next = delay === Infinity ? Infinity : Date.now() + delay
   }
   function begin() {
+    built.clear()
     phase('roll', game.turn === self ? Infinity : 1700)
     if (game.turn !== self && current().balance > 3000) {
       const field = fields.find((f) => actions(f, game.turn).some((a) => a.level === 1))
@@ -99,7 +101,7 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
       game.turn !== owner ||
       !(
         game.phase === 'roll' ||
-        (game.phase === 'rent' && players[owner].balance < game.payment.fee)
+        (['rent', 'debt'].includes(game.phase) && players[owner].balance < game.payment.fee)
       ) ||
       game.deal
     )
@@ -107,7 +109,14 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
     const result = []
     const balance = players[owner].balance
     const cost = buildCost(f)
-    if (game.phase === 'roll' && f.rent && complete(f) && f.level < 5 && balance >= cost)
+    if (
+      game.phase === 'roll' &&
+      f.rent &&
+      complete(f) &&
+      !built.has(f.group) &&
+      f.level < 5 &&
+      balance >= cost
+    )
       result.push({ label: f.level === 4 ? 'Отель' : 'Дом', cost, level: 1 })
     if (f.level)
       result.push({
@@ -126,6 +135,7 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
     const action = actions(f, owner).find((a) => a.label === label)
     if (!action) return
     players[owner].balance -= action.cost
+    if (action.level === 1) built.add(f.group)
     if (action.level) f.level += action.level
     else f.mortgaged = !f.mortgaged
     log(
@@ -165,8 +175,11 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
         log('остаётся в тюрьме')
         return finish()
       }
-      if (a !== b) p.balance -= 500
       p.jail = 0
+      if (a !== b) {
+        steps = a + b
+        return chargeBank(500, 'Выход из тюрьмы', 'jail')
+      }
       log('выходит из тюрьмы')
     } else if (a === b) {
       if (++doubles === 3) {
@@ -197,9 +210,7 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
     }
     if (f.name === 'Шанс') {
       const [text, amount, destination] = events[Math.floor(Math.random() * events.length)]
-      game.chance = { text, amount }
-      p.balance += amount
-      if (destination != null) p.position = destination
+      game.chance = { text, amount, destination, effect: 'cash' }
       log(text + ' · ' + (amount > 0 ? '+' : '') + money(amount) + 'k')
       return phase('chance', 5000)
     }
@@ -210,10 +221,7 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
       return phase('rent', game.turn === self ? Infinity : 1300)
     } else if (i === 30) prison()
     else if (f.tax) {
-      const tax = f.tax
-      p.balance -= tax
-      game.jackpot += tax
-      log('платит налог ' + money(tax) + 'k')
+      return chargeBank(f.tax, f.name, 'tax')
     } else if (i === 0) {
       p.balance += 1000
       log('получает ещё 1,000k за остановку на старте')
@@ -224,7 +232,20 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
     } else log('попадает на ' + f.name)
     finish()
   }
+  function chargeBank(fee, name, reason) {
+    game.payment = { fee, owner: -1, name, reason }
+    phase('debt', game.turn === self ? Infinity : 1300)
+  }
   function payRent() {
+    if (game.phase === 'debt') {
+      const { fee, name, reason } = game.payment
+      game.payment = null
+      current().balance -= fee
+      if (reason === 'tax') game.jackpot += fee
+      log(name + ' · −' + money(fee) + 'k')
+      if (reason === 'jail') return phase('moving', 100)
+      return finish()
+    }
     if (game.phase !== 'rent') return
     const { fee, owner, name } = game.payment
     current().balance -= fee
@@ -236,7 +257,11 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
   }
   function dismiss() {
     if (game.phase !== 'chance') return
+    const { amount, text, destination } = game.chance
     game.chance = null
+    if (amount < 0) return chargeBank(-amount, text, 'chance')
+    current().balance += amount
+    if (destination != null) current().position = destination
     finish()
   }
   function purchase(f, who, price) {
@@ -310,6 +335,7 @@ export function createTable(seats, board, timers = true, turnSeconds = defaultTu
       case 'chance':
         if (now >= next) dismiss()
         break
+      case 'debt':
       case 'rent':
         payRent()
         break

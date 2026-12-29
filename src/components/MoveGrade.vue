@@ -70,7 +70,8 @@ const description = computed(() => {
   border-radius: 50%;
   width: 20px;
   height: 20px;
-  flex-shrink: 0;
+  flex: 0 0 20px;
+  box-sizing: border-box;
   margin-right: 4px;
   color: #fff;
   font-size: 13px;

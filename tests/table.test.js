@@ -65,10 +65,15 @@ test('ordinary roll waits for purchase then passes to next player without endTur
 })
 
 test('two doubles resolve taxes, third goes directly to jail', (t) => {
-  const { game, landOn } = setup(t)
+  const { game, landOn, payRent } = setup(t)
   landOn(4)
+  assert.equal(game.phase, 'debt')
+  assert.equal(game.players[0].balance, 15000)
+  payRent()
   assert.equal(game.players[0].balance, 13000)
   landOn(36)
+  assert.equal(game.players[0].balance, 13000)
+  payRent()
   assert.equal(game.jackpot, 3000)
   assert.equal(game.players[0].balance, 12000)
   landOn(4)
@@ -118,7 +123,14 @@ test('purchase, group upgrades, sale, mortgage and redemption', (t) => {
   assert.equal(actions(f).length, 1)
   game.fields[1].owner = 0
   assert.equal(rent(f), 40)
-  for (let i = 0; i < 4; i++) manage(f, 'Дом')
+  manage(f, 'Дом')
+  manage(f, 'Дом')
+  assert.equal(f.level, 1)
+  assert.ok(!actions(game.fields[1]).some((a) => a.level === 1))
+  landOn(5)
+  assert.ok(actions(f).some((a) => a.level === 1))
+  f.level = 4
+  game.players[0].balance -= 3 * 500
   manage(f, 'Отель')
   assert.equal(rent(f), 2500)
   manage(f, 'Заложить')

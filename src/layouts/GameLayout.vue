@@ -860,7 +860,12 @@ onUnmounted(() => {
             @option="(k, v) => (options[k] = v)"
           />
           <Transition name="chance">
-            <button v-if="game.chance" class="chance" :inert="replay" @click.stop="table.dismiss">
+            <button
+              v-if="game.chance"
+              class="chance"
+              :disabled="!mine || replay || game.offline || game.busy"
+              @click.stop="mine && table.dismiss()"
+            >
               <img src="/board/chance.png" alt="" /><span>Шанс</span
               ><strong>{{ game.chance.text }}</strong
               ><b
@@ -1092,6 +1097,10 @@ onUnmounted(() => {
   box-shadow: 0 12px 50px #0009;
   cursor: pointer;
   font: inherit;
+}
+.chance:disabled {
+  opacity: 1;
+  cursor: default;
 }
 .chance img {
   height: 68px;
