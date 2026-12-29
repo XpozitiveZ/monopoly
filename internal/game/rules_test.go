@@ -71,6 +71,63 @@ func TestMortgageWindow(t *testing.T) {
 	}
 }
 
+func TestNewBuildAllowanceOnDouble(t *testing.T) {
+	g := table(2, false, true)
+	for _, k := range []int{1, 3, 6, 8, 9, 5} {
+		g.Fields[k].Owner = ptr(0)
+	}
+	act(t, g, 0, Action{Type: "mortgage", Index: 5})
+	act(t, g, 0, Action{Type: "build", Index: 1})
+	act(t, g, 0, Action{Type: "build", Index: 6})
+	if g.Apply(0, Action{Type: "build", Index: 3}, g.Started) == nil {
+		t.Fatal("two builds before one roll")
+	}
+	g.draw = func(int) int { return 1 }
+	act(t, g, 0, Action{Type: "roll"})
+	g.Expire(*g.Deadline)
+	g.Expire(*g.Deadline)
+	if g.Phase != "debt" || g.Players[0].Balance != 15000 {
+		t.Fatal("tax paid without confirmation")
+	}
+	g = restore(t, g)
+	act(t, g, 0, Action{Type: "payDebt"})
+	if g.Turn != 0 || g.Round != 1 || g.Fields[5].MortgageTurns != MortgageTerm {
+		t.Fatal("double advanced turn")
+	}
+	act(t, g, 0, Action{Type: "build", Index: 3})
+	act(t, g, 0, Action{Type: "build", Index: 8})
+}
+
+func TestOnlyActorCanDismissAndPay(t *testing.T) {
+	g := table(2, false, false)
+	g.draw = func(int) int { return 1 }
+	g.drawChance(g.Started)
+	if g.Apply(1, Action{Type: "dismissChance"}, g.Started) == nil || g.Chance == nil {
+		t.Fatal("other player dismissed chance")
+	}
+	act(t, g, 0, Action{Type: "dismissChance"})
+	if g.Phase != "debt" || g.Payment.Fee != 300 || g.Players[0].Balance != 15000 || g.Deadline != nil {
+		t.Fatal("expected manual payment")
+	}
+	if g.Apply(1, Action{Type: "payDebt"}, g.Started) == nil {
+		t.Fatal("other player paid")
+	}
+	act(t, g, 0, Action{Type: "payDebt"})
+	if g.Players[0].Balance != 14700 || g.Apply(0, Action{Type: "payDebt"}, g.Started) == nil {
+		t.Fatal("incorrect settlement")
+	}
+	g.Players[1].Position = 20
+	g.visit(g.Started)
+	act(t, g, 1, Action{Type: "jackpot", Faces: []int{2}})
+	if g.Apply(0, Action{Type: "dismissWheel"}, g.Started) == nil || g.Wheel == nil {
+		t.Fatal("other player dismissed jackpot")
+	}
+	act(t, g, 1, Action{Type: "dismissWheel"})
+	if g.Wheel != nil || g.Turn != 0 {
+		t.Fatal("result not dismissed")
+	}
+}
+
 func TestBankruptcyConfirmation(t *testing.T) {
 	for _, timeout := range []bool{false, true} {
 		g := table(3, false, true)

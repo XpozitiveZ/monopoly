@@ -113,6 +113,9 @@ func TestRetroClockAndJail(t *testing.T) {
 		g.Players[0].Position = 38
 		g.Dice = []int{1, 1}
 		g.land(g.Started.Add(time.Duration(m) * time.Minute))
+		if m >= 75 {
+			act(t, g, 0, Action{Type: "payDebt"})
+		}
 		if g.Players[0].Balance != want || g.Fields[20].Kind != "park" || g.Fields[12].Kind != "bonus" || g.MortgageLimit() != 0 {
 			t.Fatal(m, g.Players[0])
 		}
@@ -123,6 +126,7 @@ func TestRetroClockAndJail(t *testing.T) {
 	g.Players[0].Position = 10
 	g.Dice = []int{1, 2}
 	g.resolve(g.Started)
+	act(t, g, 0, Action{Type: "payDebt"})
 	if g.Turn != 1 || g.Players[0].Position != 10 || g.Players[0].Balance != 14500 || g.Players[0].Jail != 0 {
 		t.Fatal(g.Players)
 	}

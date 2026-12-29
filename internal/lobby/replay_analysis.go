@@ -16,7 +16,7 @@ import (
 )
 
 const replayRuns = 1024
-const cacheVersion = analysis.Version + "-rules1-1024"
+const cacheVersion = analysis.Version + "-rules2-1024"
 
 type frameEvaluation struct {
 	Review      *analysis.Review   `json:"review,omitempty"`

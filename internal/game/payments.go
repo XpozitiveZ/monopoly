@@ -8,8 +8,7 @@ func (g *State) chargeBank(fee int, reason, name string, now time.Time) {
 	g.invoice(Payment{Index: g.Players[g.Turn].Position, Owner: bank, Name: name, Reason: reason, Fee: fee}, now)
 }
 
-// Rent always needs confirmation. Bank charges pause only when liquidation
-// is necessary, so a tax or the third failed jail roll cannot bypass assets.
+// Both rent and mandatory bank charges require explicit confirmation.
 func (g *State) invoice(v Payment, now time.Time) {
 	v.Available = g.capital(g.Turn)
 	g.Payment = &v
@@ -20,10 +19,8 @@ func (g *State) invoice(v Payment, now time.Time) {
 	}
 	if v.Owner != bank {
 		g.phase("rent", now, g.turnTime())
-	} else if g.Players[g.Turn].Balance < v.Fee {
-		g.phase("debt", now, g.turnTime())
 	} else {
-		g.settle(now)
+		g.phase("debt", now, g.turnTime())
 	}
 }
 

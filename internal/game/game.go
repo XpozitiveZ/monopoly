@@ -246,6 +246,8 @@ func (g *State) automatic() bool {
 	return false
 }
 func (g *State) begin(now time.Time) {
+	// A double grants a fresh construction allowance, not a mortgage turn.
+	g.Built = nil
 	g.Extra = false
 	g.phase("roll", now, g.turnTime())
 }
@@ -269,7 +271,6 @@ func (g *State) finish(now time.Time) {
 	if g.Extra && g.Active(g.Turn) {
 		g.log(g.Turn, "ходит ещё раз за дубль")
 	} else {
-		g.Built = nil
 		g.ageMortgages()
 		g.Doubles = 0
 		for {

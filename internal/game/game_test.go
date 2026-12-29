@@ -55,6 +55,10 @@ func TestDoublesAndJail(t *testing.T) {
 		g.Expire(*g.Deadline)
 		if g.Phase == "moving" {
 			g.Expire(*g.Deadline)
+			if g.Phase != "debt" {
+				t.Fatal("missing tax confirmation")
+			}
+			act(t, g, 0, Action{Type: "payDebt"})
 		}
 	}
 	if g.Turn != 1 || g.Players[0].Position != 10 || g.Players[0].Jail != 3 || g.Players[0].Balance != 11000 {
